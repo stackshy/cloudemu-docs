@@ -19,6 +19,7 @@ export const PRODUCT = {
   install: 'go get github.com/stackshy/cloudemu/v2',
   dockerImage: 'ghcr.io/stackshy/cloudemu:latest',
   repo: 'https://github.com/stackshy/cloudemu',
+  email: 'connect@cloudemu.info',
   license: 'MIT',
 
   providers: ['AWS', 'Azure', 'GCP', 'OCI'] as const,
