@@ -255,6 +255,7 @@ function Foot() {
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-[clamp(26px,6vw,90px)] py-8 font-mono text-[11px] tracking-[0.04em] text-ink-3">
         <span>cloudemu — the cloud, in memory</span>
         <span className="hidden md:inline">AWS :{aws} · AZURE :{azure} · GCP :{gcp} · OCI :{oci} · K8S :{kubernetes}</span>
+        <a className="hover:text-ink" href={`mailto:${PRODUCT.email}`}>{PRODUCT.email}</a>
         <span>{PRODUCT.license} · {SITE_URL.replace(/^https?:\/\//, '')}</span>
       </div>
     </footer>
