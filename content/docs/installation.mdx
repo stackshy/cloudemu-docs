@@ -1,17 +1,51 @@
 ---
 title: Installation
-description: How to install cloudemu in your Go project
+description: Run cloudemu locally with Docker, Homebrew or the install script, or add the Go library for unit tests
 ---
-Install cloudemu with one `go get`, verify it with a quick program, and migrate v1 imports if needed.
+Most people run cloudemu as a local server and point their app at it. The Go library is only needed for Go unit tests written inside code that imports cloudemu.
+
+
+## Run the server (recommended)
+
+Pick one:
+
+**Docker** (nothing to install):
+
+```bash
+docker run --rm -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu
+```
+
+**Homebrew** (macOS / Linux):
+
+```bash
+brew install stackshy/tap/cloudemu
+cloudemu serve
+```
+
+**Install script** (macOS / Linux):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stackshy/cloudemu/HEAD/install.sh | sh
+cloudemu serve
+```
+
+**Go toolchain**:
+
+```bash
+go install github.com/stackshy/cloudemu/v2/cmd/cloudemu@latest
+cloudemu serve
+```
+
+AWS is on `:4566`, Azure on `:4568` (HTTPS), GCP on `:4569` and Kubernetes on `:4570` (HTTPS). OCI on `:4571` is opt-in (`--providers aws,azure,gcp,oci`). Then point your app at it by changing only configuration, for example `AWS_ENDPOINT_URL=http://127.0.0.1:4566` with dummy credentials. No code change, no test file. See [Integrating cloudemu](/docs/integration) and [Standalone server](/docs/standalone-server).
+
+## Go library (optional, for Go unit tests)
 
 <Callout type="warn" title="Migrating to v2">
   As of **v2.0.0**, the module path is <code>github.com/stackshy/cloudemu/v2</code> and the public
   packages are grouped by role. If you are upgrading from v1, see [Migrating to v2](#migrating-to-v2) below.
 </Callout>
 
-## Install the package
-
-Add cloudemu to your Go module:
+Add cloudemu to your Go module only if you write Go unit tests inside code that imports it:
 
 ```bash
 go get github.com/stackshy/cloudemu/v2

@@ -228,8 +228,8 @@ function Colophon() {
         </Reveal>
         <Reveal delay={0.1}>
           <p className="cl-lead mx-auto text-center">
-            Point your existing tests at it today — no credentials, no network, no cleanup. A clean cloud
-            on every run.
+            Run it once, set your SDK endpoint, and develop against AWS, Azure, GCP, OCI and Kubernetes
+            locally. No cloud account, no bill, and your code doesn't change.
           </p>
         </Reveal>
         <Reveal delay={0.15}>

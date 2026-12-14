@@ -5,18 +5,21 @@
  * marketing surfaces MUST come from here. No hard-coded numbers in
  * components. Numbers are derived from the product repo (github.com/stackshy/cloudemu):
  *   - providers: cloudemu.go exports NewAWS / NewAzure / NewGCP / NewOCI (exactly 4).
- *   - sdkCompatServices: total provider service implementations (AWS 76 + Azure 77 + GCP 57 + OCI 10 = 220).
- *   - serviceDomains: distinct service interfaces in docs/coverage/coverage.json (177, spanning 4,000+ operations).
+ *   - sdkCompatServices: total provider service implementations (AWS 77 + Azure 78 + GCP 57 + OCI 10 = 222).
+ *   - serviceDomains: distinct service interfaces in docs/coverage/coverage.json (179, spanning 4,200+ operations).
  *   - ports/reset: docs/standalone-server.md.
  * When the product adds services, update the counts here and nowhere else.
  */
 
 export const PRODUCT = {
   name: 'cloudemu',
-  tagline: 'Run the real cloud SDKs against a local, in-memory emulator.',
+  tagline: 'A local emulator for AWS, Azure, GCP, OCI and Kubernetes. Run one container and point your app at it.',
   module: 'github.com/stackshy/cloudemu/v2',
   goVersion: '1.25',
-  install: 'go get github.com/stackshy/cloudemu/v2',
+  /** The primary way to run cloudemu: one container, then point the app at it. */
+  install: 'docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu',
+  /** Only for Go unit tests inside code that imports cloudemu. */
+  goGet: 'go get github.com/stackshy/cloudemu/v2',
   dockerImage: 'ghcr.io/stackshy/cloudemu:latest',
   repo: 'https://github.com/stackshy/cloudemu',
   email: 'connect@cloudemu.info',
@@ -30,8 +33,8 @@ export const PRODUCT = {
 
 export const STATS = {
   clouds: 4, // AWS, Azure, GCP, OCI
-  serviceDomains: 177, // distinct service interfaces (coverage.json)
-  sdkCompatServices: 220, // provider impls: AWS 76 + Azure 77 + GCP 57 + OCI 10
+  serviceDomains: 179, // distinct service interfaces (coverage.json)
+  sdkCompatServices: 222, // provider impls: AWS 77 + Azure 78 + GCP 57 + OCI 10
   runModes: 3,
   latency: '~10 ms', // in-process, per call
 } as const;
