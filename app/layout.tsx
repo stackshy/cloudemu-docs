@@ -84,6 +84,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           theme={{
             attribute: 'class',
             defaultTheme: 'light',
+            // The site has one light theme. Forcing it means a stale saved
+            // "dark" value can't add the .dark class, which makes the fumadocs
+            // preset recolor the sidebar (the search box turns grey).
+            forcedTheme: 'light',
             enableSystem: false,
             // Bump the storage key so any previously-saved dark preference is
             // ignored and everyone lands on the light default on next load.
