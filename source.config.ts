@@ -16,6 +16,8 @@ export const { docs, meta } = defineDocs({
       azure: z.string().optional(),
       gcp: z.string().optional(),
       oci: z.string().optional(),
+      // search-result title, when it should differ from the sidebar label
+      seoTitle: z.string().optional(),
     }),
   },
 });
