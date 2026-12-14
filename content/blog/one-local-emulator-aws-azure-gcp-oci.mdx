@@ -1,0 +1,100 @@
+---
+title: "One local emulator for AWS, Azure, GCP and OCI"
+description: Run AWS, Azure, GCP, OCI and Kubernetes APIs locally from one container, and see how cloudemu compares with LocalStack, Floci, Azurite and the Google Cloud emulators.
+date: 2026-12-15
+author: Nitin Kumar Patel
+---
+
+Picture a normal Monday. Your service writes files to S3, reads secrets from Azure Key Vault and publishes events to GCP Pub/Sub. To work on it locally, you start LocalStack, then Azurite, then the Pub/Sub emulator. Three tools, three ports, three sets of docs. Half an hour later you finally write some code.
+
+Most teams accept this as the cost of building on more than one cloud. It does not have to be.
+
+cloudemu is one process that serves the AWS, Azure, GCP, OCI and Kubernetes APIs. You start it once and point your app at it. This post shows how, and how it compares with the tools you may already use.
+
+## Start it
+
+One command brings up every cloud. There is nothing to sign up for and nothing to configure first.
+
+```bash
+docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu
+```
+
+| Cloud | Endpoint |
+| --- | --- |
+| AWS | `http://127.0.0.1:4566` |
+| Azure | `https://127.0.0.1:4568` |
+| GCP | `http://127.0.0.1:4569` |
+| Kubernetes | `https://127.0.0.1:4570` |
+| OCI | `http://127.0.0.1:4571` (opt-in) |
+
+No cloud account. No auth token. MIT licensed. Prefer a binary? Run `brew install stackshy/tap/cloudemu`, then `cloudemu serve`.
+
+## Point your app at it
+
+This is the part that matters most. Your app keeps its real SDK clients and its real code path. You only change where they send requests. For AWS, that is four environment variables:
+
+```bash
+export AWS_ENDPOINT_URL=http://127.0.0.1:4566
+export AWS_ACCESS_KEY_ID=test
+export AWS_SECRET_ACCESS_KEY=test
+export AWS_REGION=us-east-1
+```
+
+Then run your app the usual way: `go run .`, `npm start`, `python app.py` or `terraform apply`.
+
+In production, leave `AWS_ENDPOINT_URL` unset. The same code runs in both places.
+
+- Settings for GCP, Azure and OCI: [integration guide](/docs/integration)
+- A runnable docker compose setup with boto3, Node and Terraform: [examples/local-dev](https://github.com/stackshy/cloudemu/tree/development/examples/local-dev)
+
+You don't need a test file or a Go import to do this.
+
+## How it compares
+
+There are good local emulators out there, and you should pick the one that fits. Here is how they differ on the questions that usually decide it: which clouds, whether you need an account, and the license.
+
+| Tool | Clouds | Account needed | License |
+| --- | --- | --- | --- |
+| **cloudemu** | AWS, Azure, GCP, OCI, Kubernetes in one process | No | MIT |
+| **LocalStack** | AWS, with Azure in public preview | Yes | Commercial, free for non-commercial use |
+| **Floci** | One container per cloud | No | MIT |
+| **Azurite** | Azure Storage only | No | MIT |
+| **Google Cloud emulators** | One GCP service each | No | Part of the Google Cloud SDK |
+
+All of these are good tools. If you only use AWS and LocalStack works for you, keep it.
+
+cloudemu is a good fit when:
+
+- your app uses more than one cloud;
+- you run Terraform for several clouds;
+- you need Kubernetes next to the cloud APIs;
+- you don't want to sign up for an account to run something locally.
+
+## Good to know
+
+An emulator is only useful if you know where it stops. Here is what to expect.
+
+- It emulates the APIs your code calls. It does not run real VMs or serve real traffic.
+- Any credentials work by default.
+- State is in memory. Use `--persist` to keep it across restarts.
+- It covers 179 service interfaces and 4,200+ operations. The full list is in the [coverage reference](https://github.com/stackshy/cloudemu/blob/development/docs/coverage/README.md).
+
+## FAQ
+
+The questions we hear most often.
+
+**Is there one local emulator for AWS, Azure, GCP and OCI?**
+Yes, cloudemu. Run `docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu`.
+
+**Is it a LocalStack alternative?**
+Yes. AWS is on the same port, 4566, and it also covers Azure, GCP, OCI and Kubernetes.
+
+**Do I need Go?**
+No. Docker or Homebrew is enough, and your app can be in any language.
+
+**Does Terraform work?**
+Yes. Use the real providers and point them at cloudemu.
+
+## Try it in two minutes
+
+Run the container, set `AWS_ENDPOINT_URL`, and start your app. If something doesn't behave like the real cloud, [open an issue](https://github.com/stackshy/cloudemu/issues). That is exactly the kind of report we want. And if cloudemu saves you a few tools, a [star on GitHub](https://github.com/stackshy/cloudemu) helps others find it.
