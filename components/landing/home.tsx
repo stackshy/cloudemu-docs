@@ -2,6 +2,8 @@ import { PRODUCT, STATS } from '@/lib/product';
 import { SITE_URL } from '@/lib/seo';
 import { CopyButton } from '@/components/code/copy-button';
 import { GitHubMark } from '@/components/github-mark';
+import { LogoMark } from '@/components/logo';
+import { BookOpen, Mail } from 'lucide-react';
 import { Reveal } from './reveal';
 import { SdkToggle } from './sdk-toggle';
 import { CollapseHero } from './collapse-hero';
@@ -249,14 +251,52 @@ function Colophon() {
 }
 
 function Foot() {
-  const { aws, azure, gcp, oci, kubernetes } = PRODUCT.ports;
+  // Every footer link is icon + text, so the labels line up in one column.
+  const link = 'inline-flex items-center gap-2 text-ink-2 transition-colors hover:text-ink';
+  const icon = 'size-3.5 shrink-0 text-ink-3';
+  // Same small uppercase mono label the landing sections use (.cl-k).
+  const label = 'mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-3';
+
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-[clamp(26px,6vw,90px)] py-8 font-mono text-[11px] tracking-[0.04em] text-ink-3">
-        <span>cloudemu — the cloud, in memory</span>
-        <span className="hidden md:inline">AWS :{aws} · AZURE :{azure} · GCP :{gcp} · OCI :{oci} · K8S :{kubernetes}</span>
-        <a className="hover:text-ink" href={`mailto:${PRODUCT.email}`}>{PRODUCT.email}</a>
-        <span>{PRODUCT.license} · {SITE_URL.replace(/^https?:\/\//, '')}</span>
+    <footer className="border-t border-line text-[13px] text-ink-3">
+      <div className="mx-auto grid max-w-[1180px] gap-x-12 gap-y-8 px-[clamp(26px,6vw,90px)] py-10 sm:grid-cols-[2fr_1fr_1fr]">
+        <div>
+          <a href="/" aria-label="cloudemu home" className="inline-flex text-ink [font-family:var(--font-display)]">
+            <LogoMark />
+          </a>
+          {/* The brand slogan, set like the logo lockup: small spaced mono caps. */}
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-3">
+            The cloud, in memory
+          </p>
+        </div>
+
+        <div>
+          <p className={label}>Contact</p>
+          <a className={link} href={`mailto:${PRODUCT.email}`}>
+            <Mail aria-hidden className={icon} />
+            {PRODUCT.email}
+          </a>
+        </div>
+
+        <div>
+          <p className={label}>Project</p>
+          <div className="flex flex-col gap-2">
+            <a className={link} href="/docs">
+              <BookOpen aria-hidden className={icon} />
+              Docs
+            </a>
+            <a className={link} href={PRODUCT.repo} target="_blank" rel="noreferrer">
+              <GitHubMark className={icon} />
+              GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1180px] px-[clamp(26px,6vw,90px)] font-mono text-[11px]">
+        <p className="border-t border-line py-4">
+          {PRODUCT.license} licensed · {SITE_URL.replace(/^https?:\/\//, '')}
+        </p>
       </div>
     </footer>
   );

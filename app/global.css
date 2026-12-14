@@ -2259,6 +2259,55 @@ kbd {
 [role='dialog'] input::placeholder {
   color: var(--text-3);
 }
+/* The search field sits flush in the dialog header: the header's own border
+   frames it, so the site-wide focus ring would draw a second box inside. */
+[role='dialog'] input:focus,
+[role='dialog'] input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Search results: compact rows. A page row (crumbs + title), then up to three
+   one-line matches indented under it. */
+[role='dialog'] button.u-search-page,
+[role='dialog'] button.u-search-sub {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+[role='dialog'] button.u-search-page {
+  margin-top: 6px;
+  padding: 8px 10px;
+}
+[role='dialog'] button.u-search-page:first-child {
+  margin-top: 0;
+}
+[role='dialog'] button.u-search-sub {
+  padding: 5px 10px 5px 36px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.u-search-crumbs {
+  display: block;
+  margin-bottom: 1px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.u-search-mark {
+  background: transparent;
+  color: var(--text-1);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 2px;
+}
 [role='dialog'][id^='radix'] {
   background: var(--bg-3);
   box-shadow: var(--shadow-popover);
