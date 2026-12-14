@@ -23,8 +23,25 @@ export function CopyButton({
     <button
       type="button"
       aria-label="Copy code"
+      title={copied ? 'Copied' : 'Copy'}
       onClick={async () => {
-        await navigator.clipboard.writeText(text ?? target?.() ?? '');
+        const value = text ?? target?.() ?? '';
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          // Clipboard API is blocked (http, iframe, permissions): fall back to
+          // a hidden textarea + execCommand so copy still works.
+          const ta = document.createElement('textarea');
+          ta.value = value;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          if (!ok) return;
+        }
         setCopied(true);
         setTimeout(() => setCopied(false), 1600);
       }}
