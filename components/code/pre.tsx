@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -41,6 +42,24 @@ export function CodePre({
 }: ComponentProps<'pre'> & { title?: string; icon?: ReactNode }) {
   const preRef = useRef<HTMLPreElement>(null);
   const [wrap, setWrap] = useState(false);
+  // The wrap toggle only shows when a line is wider than the block; on a
+  // block that already fits, it would do nothing.
+  const [overflows, setOverflows] = useState(false);
+
+  useEffect(() => {
+    const pre = preRef.current;
+    if (!pre || typeof ResizeObserver === 'undefined') return;
+
+    const measure = () => {
+      if (!wrap) setOverflows(pre.scrollWidth > pre.clientWidth + 1);
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(pre);
+
+    return () => ro.disconnect();
+  }, [wrap]);
   // keep shiki's own classes ("shiki", theme names, has-focused, …) —
   // the theme-switch and highlight CSS key off them
   const shikiClasses = incomingClassName ?? '';
@@ -84,24 +103,30 @@ export function CodePre({
         <span className="truncate font-mono text-xs text-ink-3">
           {title ?? ''}
         </span>
-        <button
-          type="button"
-          aria-label="Toggle line wrap"
-          aria-pressed={wrap}
-          onClick={() => setWrap((w) => !w)}
-          className={`ms-auto rounded p-1.5 transition-colors hover:bg-raised hover:text-ink ${
-            wrap ? 'text-ink' : 'text-ink-3'
-          }`}
-        >
-          <WrapText className="size-3.5" />
-        </button>
-        <CopyButton target={text} />
+        {(overflows || wrap) && (
+          <button
+            type="button"
+            aria-label="Toggle line wrap"
+            title={wrap ? 'Scroll long lines' : 'Wrap long lines'}
+            aria-pressed={wrap}
+            onClick={() => setWrap((w) => !w)}
+            className={`ms-auto rounded p-1.5 transition-colors hover:bg-raised hover:text-ink ${
+              wrap ? 'bg-raised text-ink' : 'text-ink-3'
+            }`}
+          >
+            <WrapText className="size-3.5" />
+          </button>
+        )}
+        <CopyButton
+          target={text}
+          className={overflows || wrap ? '' : 'ms-auto'}
+        />
       </figcaption>
       <pre
         ref={preRef}
         {...rest}
         className={`${shikiClasses} overflow-x-auto py-3.5 text-[13px] leading-[1.65] ${
-          wrap ? '[&_code]:whitespace-pre-wrap' : ''
+          wrap ? '[&_code]:whitespace-pre-wrap [&_code]:[overflow-wrap:anywhere]' : ''
         }`}
       >
         {children}
