@@ -30,7 +30,7 @@ const display = Bricolage_Grotesque({
 });
 
 const description =
-  'A real emulator of AWS, Azure, and GCP that lives in memory. Point real code, SDKs, or CLIs at it — any language, ~10 ms a call, no cloud accounts, no bills.';
+  'A real emulator of AWS, Azure, GCP, and OCI that lives in memory. Point real code, SDKs, or CLIs at it — any language, ~10 ms a call, no cloud accounts, no bills.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://cloudemu.info'),
@@ -45,6 +45,7 @@ export const metadata: Metadata = {
     'AWS emulator',
     'Azure emulator',
     'GCP emulator',
+    'OCI emulator',
     'LocalStack alternative',
     'in-memory cloud',
     'Go',
@@ -83,6 +84,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           theme={{
             attribute: 'class',
             defaultTheme: 'light',
+            // The site has one light theme. Forcing it means a stale saved
+            // "dark" value can't add the .dark class, which makes the fumadocs
+            // preset recolor the sidebar (the search box turns grey).
+            forcedTheme: 'light',
             enableSystem: false,
             // Bump the storage key so any previously-saved dark preference is
             // ignored and everyone lands on the light default on next load.
