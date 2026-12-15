@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import CustomSearchDialog from '@/components/search-dialog';
 import { JsonLd } from '@/components/seo/json-ld';
+import { Analytics } from '@/components/seo/analytics';
 import { organizationLd, websiteLd } from '@/lib/seo';
 
 const sans = Instrument_Sans({
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           {children}
         </RootProvider>
+        <Analytics />
       </body>
     </html>
   );
