@@ -2096,6 +2096,10 @@ samp {
   font-size: 0.875rem;
   border: 0 !important;
   background: transparent;
+  /* wide tables scroll inside themselves on phones instead of widening the page */
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .prose table :is(th, td) {
   border-left: 0 !important;
@@ -2259,6 +2263,14 @@ kbd {
 [role='dialog'] input::placeholder {
   color: var(--text-3);
 }
+/* The emulator filter input sits inside its bordered box, so the site-wide
+   focus ring would draw a second outline. */
+.u-filter-input:focus,
+.u-filter-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* The search field sits flush in the dialog header: the header's own border
    frames it, so the site-wide focus ring would draw a second box inside. */
 [role='dialog'] input:focus,

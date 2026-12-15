@@ -24,6 +24,10 @@ export default function Layout({ children }: { children: ReactNode }) {
       }}
       links={[
         {
+          text: 'Emulators',
+          url: '/emulators',
+        },
+        {
           text: 'Changelog',
           url: '/changelog',
         },

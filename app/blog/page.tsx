@@ -16,7 +16,7 @@ export default function BlogPage() {
   });
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-14">
+    <main className="mx-auto w-full min-w-0 max-w-2xl px-6 py-14">
       <header className="flex flex-col gap-3 border-b border-line pb-7">
         <span className="u-eyebrow">Blog</span>
         <h1 className="font-serif text-[clamp(38px,7vw,64px)] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
