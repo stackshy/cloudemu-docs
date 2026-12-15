@@ -42,17 +42,36 @@ The engine backings live **outside the core module**, so cloudemu's default inst
 
 Wire one in, create the resource with the normal SDK/CLI, connect a real client (or invoke the function/container) to get the real result; deleting the resource tears the backing down.
 
-## From the standalone server — no Go required
+## From the standalone server, no Go required
 
-You don't have to write Go to use the real engines. The batteries-included **`cloudemu-server`** (in `contrib/server`) wires them into the standalone AWS / GCP / Azure servers — flip on what you want and point any SDK or CLI at it:
+You don't have to write Go to use the real engines. The **`ghcr.io/stackshy/cloudemu:engines`** Docker image (built from `contrib/server`, also available as the `cloudemu-server` binary) wires them into the standalone servers. Turn on what you want and point any SDK or CLI at it:
 
 ```bash
-cloudemu-server --db=postgres --cache=redis     # or --all-real
-eval "$(cloudemu env)"                           # points the AWS CLI/SDK at it
-aws rds create-db-instance …                     # → a real Postgres you can connect to
+docker run --rm -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu:engines \
+  --host 0.0.0.0 --cache=redis --functions=subprocess
+
+export AWS_ENDPOINT_URL=http://localhost:4566
+aws lambda invoke --function-name add ...      # runs your real Python or Node code
+aws elasticache create-cache-cluster ...       # a Redis-protocol server you can connect to
 ```
 
-Engine selection is by flag or env (`--db`, `--cache`, `--functions`, `--compute`, `--containers`, `--all-real`, with `CLOUDEMU_*` fallbacks); all default **off**, so with no flags it's the same in-memory server. Docker-backed selections fail fast when Docker is absent, and graceful shutdown tears the engines down cleanly.
+| Flag | Env | Values | Needs Docker? |
+|------|-----|--------|---------------|
+| `--db` | `CLOUDEMU_DB` | `off`, `postgres`, `mysql`, `both` | MySQL only |
+| `--cache` | `CLOUDEMU_CACHE` | `off`, `redis` | No |
+| `--functions` | `CLOUDEMU_FUNCTIONS` | `off`, `subprocess` | No |
+| `--compute` | `CLOUDEMU_COMPUTE` | `off`, `docker` | Yes |
+| `--containers` | `CLOUDEMU_CONTAINERS` | `off`, `docker` | Yes |
+| `--storage` | `CLOUDEMU_STORAGE` | `off`, `localfs` (object bytes on disk, see `--storage-dir`) | No |
+| `--all-real` | | all of the above | For compute and containers |
+
+Every engine defaults to `off`, so with no flags the image behaves like the plain in-memory one. The startup banner prints a `MODE` line per engine: `real`, `off`, or `fell-back-to-memory` when a Docker-backed engine is selected but no Docker socket is available. In that case the server still starts, with that engine in memory. On shutdown the server stops every engine.
+
+The image bundles `python3` and `nodejs` for the functions engine. Docker-backed engines need the host's Docker socket mounted (`-v /var/run/docker.sock:/var/run/docker.sock`).
+
+<Callout type="warn">
+Known issue: inside the `:engines` Docker image, `--db=postgres` currently fails to create instances because Postgres refuses to initialize as root ([#1819](https://github.com/stackshy/cloudemu/issues/1819)). The `cloudemu-server` binary, run as a normal user, is not affected.
+</Callout>
 
 ## When to use it
 
