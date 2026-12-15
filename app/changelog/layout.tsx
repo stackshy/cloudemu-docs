@@ -10,6 +10,7 @@ export default function ChangelogLayout({ children }: { children: ReactNode }) {
       themeSwitch={{ enabled: false }}
       links={[
         { text: 'Docs', url: '/docs' },
+        { text: 'Emulators', url: '/emulators' },
         { text: 'Changelog', url: '/changelog' },
         { text: 'Blog', url: '/blog' },
         { text: 'Contributors', url: '/contributors' },

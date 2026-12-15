@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { source, blogSource } from '@/lib/source';
 import { SITE_URL } from '@/lib/seo';
+import { EMULATORS, PROVIDERS } from '@/lib/emulators';
 
 export const dynamic = 'force-static';
 
@@ -25,5 +26,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }));
 
-  return [...staticRoutes, ...docs, ...blog];
+  const emulators: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/emulators`, changeFrequency: 'weekly', priority: 0.8 },
+    ...PROVIDERS.map((p) => ({ url: `${SITE_URL}/emulators/${p}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...EMULATORS.map((e) => ({ url: `${SITE_URL}${e.path}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+  ];
+
+  return [...staticRoutes, ...docs, ...blog, ...emulators];
 }
