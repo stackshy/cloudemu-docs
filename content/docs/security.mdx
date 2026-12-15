@@ -1,34 +1,47 @@
 ---
 title: Auth Enforcement
-description: Opt-in request authentication for the standalone server — what --enforce-auth verifies per provider, and what it deliberately does not
+description: Opt-in request authentication and IAM authorization for the standalone server. What --enforce-auth checks on AWS and Azure, and what it does not.
 ---
 
-By default the wire server accepts any credentials — SigV4 signatures, Azure bearer tokens, and GCP OAuth headers are parsed but never verified, so pointing a real SDK at cloudemu just works with dummy values. `--enforce-auth` (`config.WithEnforceAuth()` in the library) turns on request authentication so you can exercise your app's auth-failure paths against the emulator. It's a development aid, not a hardened security boundary — read the non-guarantees below before relying on it for anything more.
+By default cloudemu accepts any credentials, so a real SDK works with dummy values like `test` / `test`. Start it with `--enforce-auth` (`config.WithEnforceAuth()` in the Go library) and requests are authenticated, and AWS requests are also authorized against IAM policies. Use it to test your app's auth paths and IAM policies locally.
 
 ```bash
 cloudemu serve --enforce-auth
 ```
 
-## What's verified per provider
+## First access key
 
-| Provider | What's checked | Failure mode |
+Under `--enforce-auth` there is no unsigned way to create the first IAM access key, so seed one with the admin token. The admin token is printed once at startup, or set it yourself with `--admin-token` (env `CLOUDEMU_ADMIN_TOKEN`):
+
+```bash
+cloudemu serve --enforce-auth --admin-token devtoken
+
+curl -X POST http://localhost:4566/_cloudemu/seed \
+  -H "Authorization: Bearer devtoken" -H "Content-Type: application/json" \
+  -d '{"iamUsers":[{"name":"admin","accessKeys":[{"accessKeyId":"AKIAADMIN00000000001","secretAccessKey":"adminsecret"}]}]}'
+```
+
+Access key IDs must look like real ones: `AKIA` followed by 16 uppercase letters or digits. From there, use that key with the normal AWS CLI or SDK to create users, policies and more keys.
+
+## What is checked
+
+| Cloud | Authentication | Authorization |
 |---|---|---|
-| **AWS** | SigV4 signature on each request, verified against a *registered* IAM access key | `403` on a bad or missing signature |
-| **AWS** | IAM authorization — the caller's policies are evaluated before dispatch | `403` (JSON-RPC services only — see below) |
-| **Azure** | `Authorization: Bearer <jwt>` is present and well-formed (three parts); claims checked: accepted audience, un-expired `exp`, a principal claim (`oid`, `appid`/`azp`, or `sub`) | `401 InvalidAuthenticationToken` on missing/malformed/expired/wrong-audience |
-| **GCP** | Not enforced — OAuth headers are still accepted unchecked | — |
+| **AWS** | SigV4 signature, verified against a registered IAM access key or an STS temporary (`ASIA`) credential. Temporary credentials are checked against the secret STS issued; unknown or expired sessions are rejected. Requests outside a 5-minute clock skew are rejected. Failures return `403`. | The caller's IAM policies, with explicit deny overriding allow. Per operation for query and JSON-RPC services (SQS, DynamoDB, KMS, IAM, STS and more). Per resource for S3 (bucket and object ARNs), Lambda (function, version, alias, layer and event source mapping ARNs, plus the function's resource-based policy), Route 53 and CloudFront. Other REST services are checked at service level. |
+| **Azure** | `Authorization: Bearer <token>` must be present and well formed, with an accepted audience, an unexpired `exp` and a principal claim (`oid`, `appid`/`azp` or `sub`). Failures return `401`. | Not enforced yet (no RBAC checks). |
+| **GCP, OCI, Kubernetes** | Not enforced. | Not enforced. |
 
-## Non-guarantees — read before relying on this
+`AssumeRole` is decided by the role's trust policy for the signed caller. Signed `AssumeRoleWithWebIdentity` and `AssumeRoleWithSAML` calls are refused.
 
-- **Off by default.** With no flags, every request is accepted regardless of credentials. This is what makes local development frictionless; it also means production-like auth checks only happen when you explicitly opt in.
-- **STS temporary credentials aren't cryptographically verified.** Long-term AWS access keys (`AKIA...`) get real signature verification against a registered IAM user/role. Temporary credentials minted by `AssumeRole`/`GetSessionToken` (`ASIA...`) are accepted without signature verification for now.
-- **AWS request timestamps aren't checked for expiry.** A captured SigV4 signature isn't rejected as stale.
-- **AWS authorization is JSON-RPC-only.** IAM policy checks run for services dispatched via `X-Amz-Target` (DynamoDB, KMS, SQS, …), where the operation is known before dispatch. Query-protocol and REST services (EC2, S3, …) are authenticated but not authorized — their operation can't be soundly determined before the handler runs, so action+resource authorization for them is a follow-up. Authorization is action-level only (resource is always `"*"`).
-- **A policy-less AWS principal is unrestricted.** A valid IAM user or role with no attached policies is left unrestricted (real AWS implicit-denies a policy-less principal); the account-admin/root identity and the ASIA bootstrap identity are always allowed.
-- **Azure token signatures aren't verified.** Real Azure AD tokens are signed by a private key the emulator doesn't hold, so `--enforce-auth` validates token *structure and claims* only — not the cryptographic signature. This is claims-based authentication, not real token verification.
-- **Azure RBAC (role-assignment) authorization isn't enforced.** A structurally valid, unexpired token with the right audience is accepted regardless of what roles are assigned to the principal.
-- **GCP isn't covered.** `--enforce-auth` has no effect on the GCP endpoint today.
+The `/_cloudemu` admin endpoints, except `health`, need the admin token as a bearer token.
+
+## Limits
+
+- **Off by default.** Without the flag, every request is accepted.
+- **Policy-less principals are unrestricted.** The root identity and users with no policies attached are allowed everything. Real AWS denies a user with no policies.
+- **Service-level checks for some REST services.** For REST services without per-operation checks yet (for example EKS), only a service-wide grant such as `eks:*` passes, so fine-grained policies on them are denied.
+- **Azure token signatures are not verified.** cloudemu does not hold Azure AD's signing keys, so it checks the token's claims, not its signature.
 
 <Callout type="warn">
-Use `--enforce-auth` to prove your app *handles* a 403/401 correctly — not as a stand-in for a real cloud's IAM/RBAC engine. It has no bearing on the network-level trust model either: see the [admin control plane](/docs/standalone-server#admin-control-plane) for the separate `/_cloudemu/reset` exposure warning when binding a non-loopback host.
+`--enforce-auth` is for testing your app's auth behavior locally. It is not a security boundary. If you bind cloudemu to a non-loopback host, also read the [admin control plane](/docs/standalone-server#admin-control-plane) notes.
 </Callout>

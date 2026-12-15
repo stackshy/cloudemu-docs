@@ -153,8 +153,8 @@ function RealWork() {
             <div className="cl-way">
               <div className="n">OPT-IN / REAL DATA PLANE</div>
               <h3>Real engines</h3>
-              <p>A database, cache, function, VM, container, or bucket you create does the real thing — real SQL, real Redis, your code, real bytes. Wire one line; the rest stays in memory.</p>
-              <pre><span className="p">cloud := cloudemu.NewAWS(</span>config.<span className="em">WithDatabaseEngine</span>(pg))</pre>
+              <p>Opt in per engine and the resource does the real thing: Lambda runs your Python or Node code, ElastiCache speaks Redis, RDS runs SQL, VMs and containers run in Docker. Everything else stays in memory.</p>
+              <pre><span className="p">$ </span>docker run ghcr.io/stackshy/cloudemu:<span className="em">engines</span> --all-real</pre>
             </div>
           </Reveal>
           <Reveal delay={0.06}>
@@ -163,6 +163,22 @@ function RealWork() {
               <h3>Terraform &amp; OpenTofu</h3>
               <p>Real <code>apply</code> / <code>plan</code> / <code>destroy</code> against cloudemu, proven idempotent in CI. The <code>cloudemu-tf</code> wrapper needs only an empty provider block.</p>
               <pre><span className="p">$ </span>cloudemu-tf <span className="em">apply</span></pre>
+            </div>
+          </Reveal>
+          <Reveal>
+            <div className="cl-way">
+              <div className="n">OPT-IN / AUTH</div>
+              <h3>Auth &amp; IAM</h3>
+              <p>Off by default, so any credentials work. Turn it on and AWS checks SigV4 signatures and authorizes every call against your IAM policies, explicit denies included. Azure checks bearer tokens.</p>
+              <pre><span className="p">$ </span>cloudemu serve <span className="em">--enforce-auth</span></pre>
+            </div>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <div className="cl-way">
+              <div className="n">TESTING / RECORD &amp; REPLAY</div>
+              <h3>Record and replay</h3>
+              <p>Record a session's wire traffic to a cassette file, then replay the same responses later with no backend. Add <code>--latency</code> to slow every call and test your timeouts.</p>
+              <pre><span className="p">$ </span>cloudemu serve <span className="em">--vcr record</span> --vcr-cassette run.json</pre>
             </div>
           </Reveal>
         </div>

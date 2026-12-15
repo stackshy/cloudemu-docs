@@ -45,9 +45,9 @@ export const RUN_OCI =
 
 // Shown on every comparison page, so the limits are stated next to the claims.
 export const CLOUDEMU_LIMITS = [
-  'IAM permissions are not enforced on incoming requests. Any credentials work.',
-  'Services run in memory by default. Real databases, Redis and containers are opt-in through cloudemu-server.',
-  'Fault injection, the fake clock and the call recorder work in Go library mode only, not over the server.',
+  'Auth is off by default, so any credentials work. With --enforce-auth, AWS requests are signature-checked and authorized against IAM policies, and Azure checks bearer tokens. GCP and OCI do not check auth yet.',
+  'Services run in memory by default. Real engines are opt-in with the cloudemu:engines image: Lambda runs real Python and Node code, ElastiCache speaks the Redis protocol, and RDS can use Postgres or MySQL. Postgres in that image currently fails to start (issue #1819).',
+  'Fault injection, the fake clock and the call recorder work in Go library mode only. Over the server you can add fixed latency (--latency), not failures.',
   'There is no web UI, and the Testcontainers module is Go only.',
   'The project is young (about 230 GitHub stars on 15 December 2026), so expect gaps. Check the services you need on the emulator list.',
 ];
@@ -82,6 +82,7 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Docker image', cloudemu: 'About 32 MB compressed (amd64)', them: 'About 339 MB compressed (amd64)' },
       { label: 'AWS port', cloudemu: '4566', them: '4566' },
       { label: 'Persistence', cloudemu: 'Free: save state to one JSON file and restore it (--persist, cloudemu snapshot)', them: 'Local state persistence on paid plans' },
+      { label: 'IAM enforcement', cloudemu: 'Free, opt-in (--enforce-auth): SigV4 signatures and IAM policies, including explicit deny', them: 'Paid plans: basic on Base, advanced policy testing on Ultimate' },
       { label: 'Fault injection', cloudemu: 'Go library mode only, not over the server yet', them: 'Chaos engineering add-on on the Enterprise plan' },
       { label: 'Track record', cloudemu: 'New project, about 230 GitHub stars', them: 'Widely used for years, about 65k GitHub stars' },
     ],
@@ -142,7 +143,7 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Built with', cloudemu: 'Go', them: 'Java (Quarkus, compiled to a GraalVM native image)' },
       { label: 'Docker image', cloudemu: 'About 32 MB compressed (amd64)', them: 'About 96 MB compressed (AWS image, amd64)' },
       { label: 'Startup and memory', cloudemu: 'Under 1 s from docker run to first response, about 15 MiB idle (our measurement)', them: '24 ms start, 13 MiB idle (Floci\'s published figures)' },
-      { label: 'Real engines', cloudemu: 'In memory by default. Opt-in Postgres, MySQL, Redis and Docker via cloudemu-server.', them: 'Docker-backed engines for Lambda, RDS, ElastiCache, ECS, EKS, OpenSearch and more' },
+      { label: 'Real engines', cloudemu: 'In memory by default. Opt-in with the cloudemu:engines image: real Lambda code (Python, Node), Redis protocol, Postgres or MySQL, Docker containers.', them: 'Docker-backed engines for Lambda, RDS, ElastiCache, ECS, EKS, OpenSearch and more' },
       { label: 'LocalStack compatibility', cloudemu: 'Same AWS port (4566) only', them: 'Reads LocalStack env vars, runs its init scripts and serves its health endpoint' },
       { label: 'Persistence', cloudemu: 'Save state to a JSON file and restore it', them: 'Four modes: memory, persistent, hybrid and write-ahead log' },
       { label: 'Testcontainers (start the emulator from tests)', cloudemu: 'Go', them: 'Java, Node.js, Python and Go' },
@@ -152,7 +153,7 @@ export const COMPARISONS: Comparison[] = [
     ],
     tableNote: `${COUNT_NOTE} Startup figures were measured in different ways, so they are not directly comparable.`,
     pickThem: [
-      'You need the widest AWS or OCI coverage, or real engines such as Lambda runtimes and RDS databases.',
+      'You need the widest AWS or OCI coverage, or Docker-backed engines for services cloudemu keeps in memory, such as ECS, EKS and OpenSearch.',
       'You are migrating from LocalStack and want its env vars and init scripts to keep working.',
       'You want Testcontainers modules for Java, Node.js or Python, or a web UI.',
     ],
@@ -201,7 +202,7 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Modes', cloudemu: 'Server or Docker for any language, plus a Go library mode', them: 'Python decorator (@mock_aws), plus a server mode for any language' },
       { label: 'License', cloudemu: 'MIT', them: 'Apache-2.0' },
       { label: 'Docker image', cloudemu: 'About 32 MB compressed', them: 'About 101 MB (Docker Hub)' },
-      { label: 'IAM checks', cloudemu: 'Not enforced on requests', them: 'Basic, opt-in' },
+      { label: 'IAM checks', cloudemu: 'Opt-in (--enforce-auth): SigV4 signatures and IAM policies, including explicit deny', them: 'Basic, opt-in' },
       { label: 'Persistence', cloudemu: 'Save state to a JSON file and restore it', them: 'In memory, reset through its API' },
       { label: 'GitHub stars (15 Dec 2026)', cloudemu: 'About 230', them: 'About 8.8k' },
     ],
