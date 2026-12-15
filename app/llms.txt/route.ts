@@ -25,6 +25,9 @@ cloudemu speaks the real cloud wire protocols, so unmodified apps, SDKs (any lan
 ## Integrating cloudemu into an existing app
 Run it in server mode and point your running app's SDK endpoint at it. Start the server (\`docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu\`, or \`cloudemu serve\`; OCI is opt-in: add \`-p 4571:4571\` and \`serve --host 0.0.0.0 --providers aws,azure,gcp,oci\`), then override the endpoint: AWS \`AWS_ENDPOINT_URL\` env or \`o.BaseEndpoint\`; GCP \`option.WithEndpoint(...)\` + \`option.WithoutAuthentication()\`; Azure ARM endpoint/host override; OCI the client's \`Host\` (\`http://127.0.0.1:4571\`). Your real code path then exercises cloudemu end-to-end; production points at the real cloud, code unchanged. The in-process httptest path is for Go unit tests written inside cloudemu-aware code. Do not create a \`_test.go\` file or import the cloudemu Go module to integrate an app.
 
+## Emulators
+One page per emulated service, with the start command, SDK setup and supported operations: ${SITE_URL}/emulators (AWS: ${SITE_URL}/emulators/aws, Azure: ${SITE_URL}/emulators/azure, GCP: ${SITE_URL}/emulators/gcp, OCI: ${SITE_URL}/emulators/oci).
+
 ## Documentation
 ${docLines}
 

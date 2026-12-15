@@ -7,6 +7,8 @@ Find any emulated service across **AWS, Azure, GCP, and OCI**, and whether it sp
 
 The **SDK-compat** column shows whether a category has an HTTP wire-format handler that real cloud SDKs (`aws-sdk-go-v2`, `azure-sdk-for-go`, `cloud.google.com/go`, `oci-go-sdk`, `databricks-sdk-go`) can talk to with only an endpoint change. See the [SDK-Compatible Server](/docs/sdk-compat) page for the full operation tables. Every service below speaks its cloud's real wire protocol.
 
+Looking for one specific service, such as SQS, Cosmos DB or Pub/Sub? Every one of them has its own page with the start command, the setup for your SDK and its supported operations: [browse all emulators](/emulators).
+
 <Callout title="The authoritative, always-current list">
 This page is a curated map. The exhaustive, machine-generated list of every service and operation — produced from the driver interfaces so it cannot drift — lives in the product repo under [`docs/coverage`](https://github.com/stackshy/cloudemu/tree/development/docs/coverage) (and as [`coverage.json`](https://github.com/stackshy/cloudemu/blob/development/docs/coverage/coverage.json), machine-readable).
 </Callout>
