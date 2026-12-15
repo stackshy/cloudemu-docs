@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/seo';
 import { CopyButton } from '@/components/code/copy-button';
 import { GitHubMark } from '@/components/github-mark';
 import { LogoMark } from '@/components/logo';
-import { BookOpen, Mail } from 'lucide-react';
+import { BookOpen, Mail, Scale } from 'lucide-react';
 import { Reveal } from './reveal';
 import { SdkToggle } from './sdk-toggle';
 import { CollapseHero } from './collapse-hero';
@@ -284,6 +284,10 @@ function Foot() {
             <a className={link} href="/docs">
               <BookOpen aria-hidden className={icon} />
               Docs
+            </a>
+            <a className={link} href="/compare">
+              <Scale aria-hidden className={icon} />
+              Compare
             </a>
             <a className={link} href={PRODUCT.repo} target="_blank" rel="noreferrer">
               <GitHubMark className={icon} />

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { source, blogSource } from '@/lib/source';
 import { SITE_URL } from '@/lib/seo';
 import { EMULATORS, PROVIDERS } from '@/lib/emulators';
+import { COMPARISONS } from '@/lib/compare';
 
 export const dynamic = 'force-static';
 
@@ -32,5 +33,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...EMULATORS.map((e) => ({ url: `${SITE_URL}${e.path}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
   ];
 
-  return [...staticRoutes, ...docs, ...blog, ...emulators];
+  const compare: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/compare`, changeFrequency: 'monthly', priority: 0.7 },
+    ...COMPARISONS.map((c) => ({ url: `${SITE_URL}/compare/${c.slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
+  ];
+
+  return [...staticRoutes, ...docs, ...blog, ...emulators, ...compare];
 }

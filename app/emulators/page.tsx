@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { EMULATORS, PROVIDERS, PROVIDER_INFO, emulatorsFor } from '@/lib/emulators';
 import { EmulatorFilter } from '@/components/emulators/emulator-filter';
 import { CodeBlock } from '@/components/emulators/code-block';
@@ -49,6 +50,10 @@ export default function EmulatorsPage() {
         <div className="max-w-2xl">
           <CodeBlock label="BASH" code="docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu" />
         </div>
+        <p className="text-sm text-ink-3">
+          Coming from LocalStack, Floci or another emulator?{' '}
+          <Link href="/compare" className="underline hover:text-ink">See how they compare</Link>.
+        </p>
       </header>
 
       <EmulatorFilter groups={groups} />
