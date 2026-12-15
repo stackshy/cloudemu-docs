@@ -33,7 +33,7 @@ export default async function ProviderPage(props: { params: Promise<{ provider: 
   const list = emulatorsFor(provider);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-6 py-14">
       <Link
         href="/emulators"
         className="mb-8 inline-flex items-center gap-2 font-mono text-xs text-ink-3 transition-colors hover:text-ink"
@@ -57,7 +57,7 @@ export default async function ProviderPage(props: { params: Promise<{ provider: 
       <EmulatorFilter
         groups={[
           {
-            label: info.label,
+            provider,
             long: `${info.label} services`,
             path: `/emulators/${provider}`,
             items: list.map((e) => ({

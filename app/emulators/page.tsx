@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function EmulatorsPage() {
   const groups = PROVIDERS.map((p) => ({
-    label: PROVIDER_INFO[p].label,
+    provider: p,
     long: PROVIDER_INFO[p].long,
     path: `/emulators/${p}`,
     items: emulatorsFor(p).map((e) => ({
@@ -28,7 +28,7 @@ export default function EmulatorsPage() {
   }));
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-6 py-14">
       <JsonLd
         data={{
           '@context': 'https://schema.org',

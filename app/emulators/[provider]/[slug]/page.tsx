@@ -60,7 +60,7 @@ export default async function EmulatorPage(props: Params) {
   const questions = faq(e);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-14">
+    <main className="mx-auto w-full min-w-0 max-w-3xl px-6 py-14">
       <JsonLd
         data={[
           {

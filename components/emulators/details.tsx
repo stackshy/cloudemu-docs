@@ -8,7 +8,7 @@ function OpGrid({ ops }: { ops: CoverageOperation[] }) {
   return (
     <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
       {ops.map((op) => (
-        <li key={op.name} title={op.doc} className="break-words font-mono text-[12px] leading-6 text-ink-2">
+        <li key={op.name} title={op.doc} className="font-mono text-[12px] leading-6 text-ink-2 [overflow-wrap:anywhere]">
           {op.name}
         </li>
       ))}
