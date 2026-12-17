@@ -12,14 +12,26 @@ export const CONTRIBUTORS: Contributor[] = [
   {
     "login": "NitinKumar004",
     "avatar": "https://avatars.githubusercontent.com/u/215663108?v=4",
-    "contributions": 504,
+    "contributions": 1575,
     "url": "https://github.com/NitinKumar004"
   },
   {
     "login": "thzgajendra",
     "avatar": "https://avatars.githubusercontent.com/u/219787351?v=4",
-    "contributions": 136,
+    "contributions": 149,
     "url": "https://github.com/thzgajendra"
+  },
+  {
+    "login": "arunesh-j",
+    "avatar": "https://avatars.githubusercontent.com/u/176659112?v=4",
+    "contributions": 18,
+    "url": "https://github.com/arunesh-j"
+  },
+  {
+    "login": "Satyam-Trivedi-ZS",
+    "avatar": "https://avatars.githubusercontent.com/u/174587133?v=4",
+    "contributions": 17,
+    "url": "https://github.com/Satyam-Trivedi-ZS"
   },
   {
     "login": "devansh-ar",
@@ -28,16 +40,16 @@ export const CONTRIBUTORS: Contributor[] = [
     "url": "https://github.com/devansh-ar"
   },
   {
-    "login": "arunesh-j",
-    "avatar": "https://avatars.githubusercontent.com/u/176659112?v=4",
-    "contributions": 5,
-    "url": "https://github.com/arunesh-j"
+    "login": "aryanmehrotra",
+    "avatar": "https://avatars.githubusercontent.com/u/44036979?v=4",
+    "contributions": 4,
+    "url": "https://github.com/aryanmehrotra"
   },
   {
-    "login": "Satyam-Trivedi-ZS",
-    "avatar": "https://avatars.githubusercontent.com/u/174587133?v=4",
+    "login": "baimocn",
+    "avatar": "https://avatars.githubusercontent.com/u/268815273?v=4",
     "contributions": 3,
-    "url": "https://github.com/Satyam-Trivedi-ZS"
+    "url": "https://github.com/baimocn"
   },
   {
     "login": "GURSEWAK13",
@@ -52,11 +64,41 @@ export const CONTRIBUTORS: Contributor[] = [
     "url": "https://github.com/Gursewakzopdev"
   },
   {
-    "login": "aryanmehrotra",
-    "avatar": "https://avatars.githubusercontent.com/u/44036979?v=4",
+    "login": "kolinabir",
+    "avatar": "https://avatars.githubusercontent.com/u/108505956?v=4",
     "contributions": 1,
-    "url": "https://github.com/aryanmehrotra"
+    "url": "https://github.com/kolinabir"
+  },
+  {
+    "login": "Kadafimuamar",
+    "avatar": "https://avatars.githubusercontent.com/u/42518797?v=4",
+    "contributions": 1,
+    "url": "https://github.com/Kadafimuamar"
+  },
+  {
+    "login": "ifaizk5",
+    "avatar": "https://avatars.githubusercontent.com/u/166289544?v=4",
+    "contributions": 1,
+    "url": "https://github.com/ifaizk5"
+  },
+  {
+    "login": "Moaz-Khur",
+    "avatar": "https://avatars.githubusercontent.com/u/368934845?v=4",
+    "contributions": 1,
+    "url": "https://github.com/Moaz-Khur"
+  },
+  {
+    "login": "brevitywithorion",
+    "avatar": "https://avatars.githubusercontent.com/u/320263894?v=4",
+    "contributions": 1,
+    "url": "https://github.com/brevitywithorion"
+  },
+  {
+    "login": "WTFitsmemyself",
+    "avatar": "https://avatars.githubusercontent.com/u/77008435?v=4",
+    "contributions": 1,
+    "url": "https://github.com/WTFitsmemyself"
   }
 ];
 
-export const TOTAL_CONTRIBUTIONS = 660;
+export const TOTAL_CONTRIBUTIONS = 1783;
