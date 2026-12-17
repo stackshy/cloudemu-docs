@@ -12,14 +12,13 @@ import { tierFor, MEDALS } from '@/lib/contributor-tiers';
 export function ContributorGrid({ people }: { people: Contributor[] }) {
   const reduce = useReducedMotion();
 
-  const container = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.05 } } };
-  const item = {
-    hidden: reduce ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.8, y: 12 },
-    show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.5, ease: [0.2, 0.7, 0.2, 1] as const } },
-  };
+  const hidden = reduce ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.8, y: 12 };
+  const shown = { opacity: 1, scale: 1, y: 0 };
 
+  // Each card animates on its own, so people added by the live refresh after
+  // the first paint fade in too instead of staying hidden.
   return (
-    <motion.div className="cw-wall" variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
+    <div className="cw-wall">
       {people.map((p, i) => {
         const tier = tierFor(i, p.contributions);
         const medal = i < 3 ? MEDALS[i] : null;
@@ -29,7 +28,10 @@ export function ContributorGrid({ people }: { people: Contributor[] }) {
             href={p.url}
             target="_blank"
             rel="noreferrer"
-            variants={item}
+            initial={hidden}
+            whileInView={shown}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.5, delay: reduce ? 0 : (i % 6) * 0.05, ease: [0.2, 0.7, 0.2, 1] }}
             className="cw-person"
             style={{ ['--tier' as string]: tier.color }}
           >
@@ -52,6 +54,6 @@ export function ContributorGrid({ people }: { people: Contributor[] }) {
           </motion.a>
         );
       })}
-    </motion.div>
+    </div>
   );
 }
