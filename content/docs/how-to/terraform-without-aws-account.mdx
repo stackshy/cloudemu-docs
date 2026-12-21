@@ -1,0 +1,191 @@
+---
+title: Run Terraform without an AWS account
+description: Test Terraform locally against a free AWS emulator in Docker. Run apply, plan and destroy for S3, DynamoDB, SQS and IAM with no AWS account and no bill.
+---
+
+This guide runs real Terraform against a local AWS endpoint in Docker. You get `apply`, `plan` and `destroy` on your own machine, with no AWS account, no credentials and no cost. It works the same with OpenTofu.
+
+You need Docker and Terraform (or OpenTofu).
+
+<div className="u-steps">
+
+## Start cloudemu
+
+```bash
+docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu:latest --host 0.0.0.0
+```
+
+The AWS APIs are now on `http://localhost:4566`.
+
+## Point the AWS provider at it
+
+Add the endpoints to your provider block. Any access key works, cloudemu doesn't check signatures. The `skip_*` flags stop the provider from calling real AWS to check your account.
+
+```hcl title="main.tf"
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  access_key = "test"
+  secret_key = "test"
+  region     = "us-east-1"
+
+  s3_use_path_style           = true
+  skip_credentials_validation = true
+  skip_metadata_api_check     = true
+  skip_requesting_account_id  = true
+
+  endpoints {
+    s3       = "http://localhost:4566"
+    dynamodb = "http://localhost:4566"
+    sqs      = "http://localhost:4566"
+    iam      = "http://localhost:4566"
+    sts      = "http://localhost:4566"
+  }
+}
+```
+
+Add one line under `endpoints` for each other service you use. A service without a line goes to real AWS.
+
+## Add some resources
+
+```hcl title="main.tf"
+resource "aws_s3_bucket" "uploads" {
+  bucket = "my-app-uploads"
+}
+
+resource "aws_dynamodb_table" "orders" {
+  name         = "orders"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "id"
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+}
+
+resource "aws_sqs_queue" "jobs" {
+  name                       = "jobs"
+  visibility_timeout_seconds = 60
+}
+
+resource "aws_iam_role" "worker" {
+  name = "worker"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+output "queue_url" {
+  value = aws_sqs_queue.jobs.url
+}
+```
+
+## Apply
+
+```bash
+terraform init
+terraform apply -auto-approve
+```
+
+```
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+queue_url = "https://sqs.us-east-1.amazonaws.com/000000000000/jobs"
+```
+
+The SQS queue takes about 25 seconds. That's the AWS provider waiting for the queue attributes to settle, and it does the same against real AWS.
+
+The queue URL looks like a real AWS URL. That's fine: the CLI and SDKs send requests to the endpoint you configured and only pass the URL along, so use it as returned.
+
+## Check for drift
+
+Run a plan right after apply. It should report no changes:
+
+```bash
+terraform plan -detailed-exitcode
+echo $?   # 0 means no changes
+```
+
+This is the check that catches an emulator returning different values from what you set. Change a value, for example `visibility_timeout_seconds = 120`, apply again, and the next plan is clean too.
+
+## Look at what was created
+
+The resources are real API objects, so the AWS CLI sees them:
+
+```bash
+export AWS_ENDPOINT_URL=http://localhost:4566
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+
+aws s3 ls
+aws dynamodb list-tables
+aws sqs list-queues
+aws iam list-roles --query 'Roles[].RoleName'
+```
+
+## Destroy
+
+```bash
+terraform destroy -auto-approve
+```
+
+```
+Destroy complete! Resources: 4 destroyed.
+```
+
+The list commands above now come back empty.
+
+</div>
+
+## Skip the provider setup with cloudemu-tf
+
+If you don't want endpoints in your config, use the [`cloudemu-tf`](https://github.com/stackshy/cloudemu/tree/development/contrib/terraform) wrapper. It's a small shell script that writes a provider override pointing at cloudemu, then runs `tofu` or `terraform` with your arguments. Your config only needs an empty provider block:
+
+```hcl title="main.tf"
+provider "aws" {}
+
+resource "aws_s3_bucket" "uploads" {
+  bucket = "my-app-uploads"
+}
+```
+
+```bash
+curl -fsSLo cloudemu-tf https://raw.githubusercontent.com/stackshy/cloudemu/development/contrib/terraform/cloudemu-tf
+chmod +x cloudemu-tf
+
+./cloudemu-tf init
+./cloudemu-tf apply -auto-approve
+./cloudemu-tf destroy -auto-approve
+```
+
+It writes `cloudemu_providers_override.tf` next to your `.tf` files. Add that file to `.gitignore` so it never reaches a real deployment. Set `CLOUDEMU_ENDPOINT` if cloudemu isn't on `http://localhost:4566`.
+
+## Start over
+
+State lives in memory, so restarting the container gives you an empty cloud. To reset without a restart:
+
+```bash
+curl -X POST http://localhost:4566/_cloudemu/reset
+```
+
+Delete `terraform.tfstate` at the same time, or Terraform will think the old resources still exist.
+
+## Next steps
+
+- [Terraform & OpenTofu](/docs/terraform) lists the resources checked in CI, plus GCP and OCI setup.
+- [Run S3 locally with Docker](/docs/how-to/run-s3-locally-with-docker) covers the S3 side in more depth.
+- [Test AWS Lambda locally](/docs/how-to/test-aws-lambda-locally) runs real function code.
