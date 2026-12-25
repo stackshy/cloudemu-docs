@@ -265,8 +265,8 @@ for table in client.list_tables("shop"):
       output: `orders ['id', 'total']`,
     },
     missing: [
-      'SQL. client.query() returns 405, and load jobs return 501.',
-      'Rows. insert_rows_json() returns 405 and list_rows() returns 404, so tables have a schema but no data.',
+      'SQL. client.query() returns 405.',
+      'Rows. insert_rows_json(), load jobs and list_rows() all return an error, so tables have a schema but no data.',
     ],
     faq: [
       {
