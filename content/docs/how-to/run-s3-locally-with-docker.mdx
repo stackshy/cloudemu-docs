@@ -1,0 +1,130 @@
+---
+title: Run S3 locally with Docker
+description: "Run a local S3 server in Docker and use it with the AWS CLI, boto3 or any AWS SDK. It's free and you don't need an AWS account."
+---
+
+This guide starts S3 on your laptop with one Docker command. You use it with the normal `aws s3` commands and SDKs, and the only thing you change is the endpoint.
+
+You need Docker and the AWS CLI.
+
+<div className="u-steps">
+
+## Start it
+
+```bash
+docker run --rm -p 4566:4566 cloudemu/cloudemu
+```
+
+S3 (and the rest of AWS) is now on `http://127.0.0.1:4566`.
+
+## Point the AWS CLI at it
+
+In a second terminal, set the endpoint. cloudemu accepts any credentials by default:
+
+```bash
+export AWS_ENDPOINT_URL=http://127.0.0.1:4566
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+```
+
+## Use it
+
+```bash
+echo hello > note.txt
+
+aws s3 mb s3://my-bucket
+aws s3 cp note.txt s3://my-bucket/docs/note.txt
+aws s3 ls s3://my-bucket --recursive
+aws s3 cp s3://my-bucket/docs/note.txt -
+```
+
+</div>
+
+`sync` and versioning work too:
+
+```bash
+mkdir site && echo hello > site/index.html
+aws s3 sync ./site s3://my-bucket/site
+aws s3api put-bucket-versioning --bucket my-bucket \
+  --versioning-configuration Status=Enabled
+```
+
+## Presigned URLs
+
+```bash
+url=$(aws s3 presign s3://my-bucket/docs/note.txt --expires-in 300)
+curl "$url"
+```
+
+The URL points at your local endpoint, so you can test download links without real AWS.
+
+## From your code
+
+Current AWS SDKs read `AWS_ENDPOINT_URL`, so most apps need no code change. To set it explicitly:
+
+```python title="boto3"
+import boto3
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url="http://127.0.0.1:4566",
+    region_name="us-east-1",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+s3.create_bucket(Bucket="my-bucket")
+s3.put_object(Bucket="my-bucket", Key="hello.txt", Body=b"hi from boto3")
+print(s3.get_object(Bucket="my-bucket", Key="hello.txt")["Body"].read().decode())
+```
+
+```go title="aws-sdk-go-v2"
+client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+    o.BaseEndpoint = aws.String("http://127.0.0.1:4566")
+    o.UsePathStyle = true
+})
+```
+
+Use path-style addressing (`UsePathStyle`, or `s3={"addressing_style": "path"}` in boto3) if your SDK defaults to `bucket.host` URLs.
+
+## Keep data across restarts
+
+By default everything is kept in memory and is gone when the container stops. To keep your buckets and objects, turn on persistence and mount a folder. Stop the first container (Ctrl-C) and start it like this:
+
+```bash
+docker run --rm --user root -p 4566:4566 -v "$PWD/state:/state" \
+  cloudemu/cloudemu serve \
+  --host 0.0.0.0 --persist --state-file=/state/cloudemu.json
+```
+
+cloudemu saves everything to that file every 15 seconds and when it stops, and loads it again on the next start. The image doesn't run as root, so without `--user root` it may not be allowed to write to the folder.
+
+## Docker Compose
+
+```yaml title="docker-compose.yml"
+services:
+  cloudemu:
+    image: cloudemu/cloudemu
+    user: root # needed to write to the volume
+    command: serve --host 0.0.0.0 --persist --state-file=/state/cloudemu.json
+    ports:
+      - "4566:4566"
+    volumes:
+      - cloudemu-state:/state
+volumes:
+  cloudemu-state:
+```
+
+Other services in the same Compose file reach it at `http://cloudemu:4566`.
+
+## Reset between tests
+
+```bash
+curl -X POST http://127.0.0.1:4566/_cloudemu/reset
+```
+
+This deletes every bucket and everything else in cloudemu.
+
+## Next steps
+
+- [S3 emulator page](/emulators/aws/s3): every S3 API cloudemu supports
+- [Standalone server](/docs/standalone-server): ports, flags and the admin endpoints
+- [Terraform](/docs/terraform): create buckets with `aws_s3_bucket` against the same endpoint
