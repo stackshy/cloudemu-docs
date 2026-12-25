@@ -3,7 +3,7 @@ title: Test AWS Lambda locally
 description: Run and test AWS Lambda functions on your machine with the real AWS CLI and SDKs. Free, no AWS account, runs your actual Python or Node.js code in Docker.
 ---
 
-This guide runs a real Lambda function on your laptop. You create it with the normal `aws lambda` commands, invoke it, and get back what your code returned. No AWS account, no bill, nothing deployed.
+This guide runs a real Lambda function on your laptop. You create it with the normal `aws lambda` commands, invoke it and get back what your code returned. You don't need an AWS account.
 
 You need Docker and the AWS CLI.
 
@@ -12,18 +12,17 @@ You need Docker and the AWS CLI.
 ## Start cloudemu with the functions engine
 
 ```bash
-docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu:engines \
+docker run --rm -p 4566:4566 cloudemu/cloudemu:engines \
   --host 0.0.0.0 --functions=subprocess
 ```
 
-The `:engines` image bundles `python3` and `node`. The startup banner should show:
+The `engines` image comes with `python3` and `node`. When it starts, look for this line in the output:
 
 ```
-engines:
   functions   real (subprocess (python3/node))
 ```
 
-Then point the AWS CLI at it in a second terminal. Any credentials work, cloudemu doesn't check signatures:
+In a second terminal, point the AWS CLI at it. cloudemu accepts any credentials by default:
 
 ```bash
 export AWS_ENDPOINT_URL=http://127.0.0.1:4566
@@ -53,7 +52,7 @@ aws lambda create-function \
   --zip-file fileb://function.zip
 ```
 
-The function comes back with `"State": "Active"` straight away, so there's no waiting.
+The function is `Active` right away, so you can invoke it immediately.
 
 ## Invoke it
 
@@ -65,8 +64,6 @@ aws lambda invoke --function-name hello \
 cat out.json
 # {"statusCode": 200, "body": "hello cloudemu"}
 ```
-
-That output came from your code running, not from a canned response.
 
 </div>
 
@@ -110,7 +107,7 @@ aws lambda invoke --function-name add --cli-binary-format raw-in-base64-out \
 # {"statusCode":200,"body":"sum=5"}
 ```
 
-ES module handlers (`index.mjs`) are not picked up yet. Stick to `index.js` for now.
+ES module handlers (`index.mjs`) don't work in cloudemu 2.16, so use `index.js` for now.
 
 ## Test the error path
 
@@ -129,11 +126,11 @@ def handler(event, context):
 }
 ```
 
-The error message is in the output file, so you can test how your caller handles a failing function.
+The error message is in the output file. Use this to test what your app does when a function fails.
 
 ## From your own code
 
-Anything that respects `AWS_ENDPOINT_URL` (the AWS CLI and current AWS SDKs) works without code changes. To set it explicitly, here is boto3:
+Current AWS SDKs read `AWS_ENDPOINT_URL`, so most apps need no code change. You can also set the endpoint in code, for example with boto3:
 
 ```python
 import boto3, json
@@ -151,7 +148,7 @@ print(resp["Payload"].read().decode())
 
 ## Without the functions engine
 
-The plain `ghcr.io/stackshy/cloudemu:latest` image has no code runtime. Create, update, list and delete all work, but `invoke` echoes the payload back instead of running your code. That is enough when you only test the control plane (for example, Terraform creating functions). Use `:engines` with `--functions=subprocess` when you need the real result.
+The plain `cloudemu/cloudemu` image can't run your code. You can create, update, list and delete functions, but `invoke` only returns the payload you sent. That's enough if you just want to check that Terraform creates your functions.
 
 ## Reset between tests
 
@@ -159,7 +156,7 @@ The plain `ghcr.io/stackshy/cloudemu:latest` image has no code runtime. Create, 
 curl -X POST http://127.0.0.1:4566/_cloudemu/reset
 ```
 
-This wipes all state, so each test run starts clean.
+This deletes all functions and everything else in cloudemu.
 
 ## Next steps
 

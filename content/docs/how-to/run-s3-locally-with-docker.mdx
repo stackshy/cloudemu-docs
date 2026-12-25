@@ -3,7 +3,7 @@ title: Run S3 locally with Docker
 description: Run a local S3 server in Docker and use it with the real AWS CLI, boto3 and any AWS SDK. Free, no AWS account, with optional persistence across restarts.
 ---
 
-This guide starts a local S3 endpoint in one Docker command and uses it with the normal `aws s3` commands and SDKs. Your code doesn't change, only the endpoint does.
+This guide starts S3 on your laptop with one Docker command. You use it with the normal `aws s3` commands and SDKs, and the only thing you change is the endpoint.
 
 You need Docker and the AWS CLI.
 
@@ -12,14 +12,14 @@ You need Docker and the AWS CLI.
 ## Start it
 
 ```bash
-docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu:latest --host 0.0.0.0
+docker run --rm -p 4566:4566 cloudemu/cloudemu
 ```
 
 S3 (and the rest of AWS) is now on `http://127.0.0.1:4566`.
 
 ## Point the AWS CLI at it
 
-Any credentials work, cloudemu doesn't check signatures:
+In a second terminal, set the endpoint. cloudemu accepts any credentials by default:
 
 ```bash
 export AWS_ENDPOINT_URL=http://127.0.0.1:4566
@@ -29,6 +29,8 @@ export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-e
 ## Use it
 
 ```bash
+echo hello > note.txt
+
 aws s3 mb s3://my-bucket
 aws s3 cp note.txt s3://my-bucket/docs/note.txt
 aws s3 ls s3://my-bucket --recursive
@@ -37,7 +39,7 @@ aws s3 cp s3://my-bucket/docs/note.txt -
 
 </div>
 
-The higher-level commands work as well:
+`sync` and versioning work too:
 
 ```bash
 aws s3 sync ./site s3://my-bucket/site
@@ -52,7 +54,7 @@ url=$(aws s3 presign s3://my-bucket/docs/note.txt --expires-in 300)
 curl "$url"
 ```
 
-The URL points at your local endpoint, so you can test download links and browser uploads without real AWS.
+The URL points at your local endpoint, so you can test download links without real AWS.
 
 ## From your code
 
@@ -84,23 +86,24 @@ Use path-style addressing (`UsePathStyle`, or `s3={"addressing_style": "path"}` 
 
 ## Keep data across restarts
 
-By default everything lives in memory and is gone when the container stops, which is what you want for tests. To keep buckets and objects, turn on persistence and mount a volume:
+By default everything is kept in memory and is gone when the container stops. To keep your buckets and objects, turn on persistence and mount a folder:
 
 ```bash
-docker run --rm -p 4566:4566 -v "$PWD/state:/state" \
-  ghcr.io/stackshy/cloudemu:latest \
+docker run --rm --user root -p 4566:4566 -v "$PWD/state:/state" \
+  cloudemu/cloudemu serve \
   --host 0.0.0.0 --persist --state-file=/state/cloudemu.json
 ```
 
-State is saved to the file (every 15 seconds and on shutdown) and restored on the next start, object contents included.
+cloudemu saves everything to that file every 15 seconds and when it stops, and loads it again on the next start. The image doesn't run as root, so without `--user root` it may not be allowed to write to the folder.
 
 ## Docker Compose
 
 ```yaml title="docker-compose.yml"
 services:
   cloudemu:
-    image: ghcr.io/stackshy/cloudemu:latest
-    command: ["--host", "0.0.0.0", "--persist", "--state-file=/state/cloudemu.json"]
+    image: cloudemu/cloudemu
+    user: root # needed to write to the volume
+    command: serve --host 0.0.0.0 --persist --state-file=/state/cloudemu.json
     ports:
       - "4566:4566"
     volumes:
@@ -117,7 +120,7 @@ Other services in the same Compose file reach it at `http://cloudemu:4566`.
 curl -X POST http://127.0.0.1:4566/_cloudemu/reset
 ```
 
-This empties every bucket and starts from a clean state.
+This deletes every bucket and everything else in cloudemu.
 
 ## Next steps
 

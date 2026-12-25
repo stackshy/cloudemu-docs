@@ -3,7 +3,7 @@ title: Run Terraform without an AWS account
 description: Test Terraform locally against a free AWS emulator in Docker. Run apply, plan and destroy for S3, DynamoDB, SQS and IAM with no AWS account and no bill.
 ---
 
-This guide runs real Terraform against a local AWS endpoint in Docker. You get `apply`, `plan` and `destroy` on your own machine, with no AWS account, no credentials and no cost. It works the same with OpenTofu.
+This guide runs Terraform against a local AWS endpoint in Docker. You can `apply`, `plan` and `destroy` on your own machine without an AWS account. OpenTofu works the same way.
 
 You need Docker and Terraform (or OpenTofu).
 
@@ -12,14 +12,14 @@ You need Docker and Terraform (or OpenTofu).
 ## Start cloudemu
 
 ```bash
-docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu:latest --host 0.0.0.0
+docker run --rm -p 4566:4566 cloudemu/cloudemu
 ```
 
 The AWS APIs are now on `http://localhost:4566`.
 
 ## Point the AWS provider at it
 
-Add the endpoints to your provider block. Any access key works, cloudemu doesn't check signatures. The `skip_*` flags stop the provider from calling real AWS to check your account.
+Add the endpoints to your provider block. cloudemu accepts any access key by default. The `skip_*` flags stop the provider from calling real AWS to check your account.
 
 ```hcl title="main.tf"
 terraform {
@@ -108,9 +108,9 @@ Outputs:
 queue_url = "https://sqs.us-east-1.amazonaws.com/000000000000/jobs"
 ```
 
-The SQS queue takes about 25 seconds. That's the AWS provider waiting for the queue attributes to settle, and it does the same against real AWS.
+The SQS queue takes about 25 seconds, because the AWS provider waits for its attributes to settle. It does the same on real AWS.
 
-The queue URL looks like a real AWS URL. That's fine: the CLI and SDKs send requests to the endpoint you configured and only pass the URL along, so use it as returned.
+The queue URL looks like a real AWS URL. Use it as it is: the AWS CLI and boto3 still send requests to your local endpoint. In the JavaScript SDK v3, set `endpoint` on `SQSClient` in your code. If you only set `AWS_ENDPOINT_URL`, it sends queue calls to the host in the URL, which is real AWS.
 
 ## Check for drift
 
@@ -121,11 +121,11 @@ terraform plan -detailed-exitcode
 echo $?   # 0 means no changes
 ```
 
-This is the check that catches an emulator returning different values from what you set. Change a value, for example `visibility_timeout_seconds = 120`, apply again, and the next plan is clean too.
+Now change something, for example `visibility_timeout_seconds = 120`, and apply again. The next plan should be clean too.
 
 ## Look at what was created
 
-The resources are real API objects, so the AWS CLI sees them:
+The AWS CLI sees the same resources:
 
 ```bash
 export AWS_ENDPOINT_URL=http://localhost:4566
@@ -153,9 +153,18 @@ The list commands above now come back empty.
 
 ## Skip the provider setup with cloudemu-tf
 
-If you don't want endpoints in your config, use the [`cloudemu-tf`](https://github.com/stackshy/cloudemu/tree/development/contrib/terraform) wrapper. It's a small shell script that writes a provider override pointing at cloudemu, then runs `tofu` or `terraform` with your arguments. Your config only needs an empty provider block:
+If you don't want endpoints in your config, use the [`cloudemu-tf`](https://github.com/stackshy/cloudemu/tree/development/contrib/terraform) wrapper. It's a small shell script that writes a provider override pointing at cloudemu, then runs `tofu` or `terraform` with your arguments. Your config only needs an empty provider block and the provider version:
 
 ```hcl title="main.tf"
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
 provider "aws" {}
 
 resource "aws_s3_bucket" "uploads" {
@@ -172,20 +181,22 @@ chmod +x cloudemu-tf
 ./cloudemu-tf destroy -auto-approve
 ```
 
-It writes `cloudemu_providers_override.tf` next to your `.tf` files. Add that file to `.gitignore` so it never reaches a real deployment. Set `CLOUDEMU_ENDPOINT` if cloudemu isn't on `http://localhost:4566`.
+Keep the version at `~> 5.0`. Version 6 reads bucket tags through another AWS API, and on some systems that call goes to real AWS.
+
+The wrapper writes `cloudemu_providers_override.tf` next to your `.tf` files. Add that file to `.gitignore` so it never reaches a real deployment. Set `CLOUDEMU_ENDPOINT` if cloudemu isn't on `http://localhost:4566`.
 
 ## Start over
 
-State lives in memory, so restarting the container gives you an empty cloud. To reset without a restart:
+Everything is kept in memory, so a restarted container is empty. To reset without a restart:
 
 ```bash
 curl -X POST http://localhost:4566/_cloudemu/reset
 ```
 
-Delete `terraform.tfstate` at the same time, or Terraform will think the old resources still exist.
+Delete `terraform.tfstate` as well, or Terraform will think the old resources still exist.
 
 ## Next steps
 
 - [Terraform & OpenTofu](/docs/terraform) lists the resources checked in CI, plus GCP and OCI setup.
-- [Run S3 locally with Docker](/docs/how-to/run-s3-locally-with-docker) covers the S3 side in more depth.
+- [Run S3 locally with Docker](/docs/how-to/run-s3-locally-with-docker) has more on S3.
 - [Test AWS Lambda locally](/docs/how-to/test-aws-lambda-locally) runs real function code.
