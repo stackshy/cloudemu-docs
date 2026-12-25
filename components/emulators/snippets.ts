@@ -4,9 +4,9 @@ import type { Emulator, Provider } from '@/lib/emulators';
 export function dockerCommand(provider: Provider): string {
   if (provider === 'oci') {
     // OCI is opt-in on the server, so it needs the providers flag.
-    return 'docker run -p 4571:4571 ghcr.io/stackshy/cloudemu serve --host 0.0.0.0 --providers oci';
+    return 'docker run -p 4571:4571 cloudemu/cloudemu serve --host 0.0.0.0 --providers oci';
   }
-  return 'docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu';
+  return 'docker run -p 4566-4570:4566-4570 cloudemu/cloudemu';
 }
 
 export type Snippet = { label: string; code: string };

@@ -14,7 +14,7 @@ cloudemu speaks the actual cloud wire protocols — S3 REST, DynamoDB JSON-RPC, 
 Start it as a standalone server (or `docker run` the image) and aim any SDK or CLI — in **any language** — at the printed endpoint:
 
 ```bash title="terminal"
-docker run -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4571:4571 ghcr.io/stackshy/cloudemu
+docker run -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4571:4571 cloudemu/cloudemu
 
 # your real app, SDK, or CLI — any language:
 aws --endpoint-url http://localhost:4566 s3 mb s3://prod
