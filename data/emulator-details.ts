@@ -222,7 +222,10 @@ print(len(list(client.list_properties_of_secret_versions("db-password"))))`,
         a: 'Yes. A deleted secret can no longer be read, and you can recover it.',
       },
     ],
-    links: [{ label: 'Azurite and the other Azure emulators compared', href: '/compare/azurite' }],
+    links: [
+      { label: 'Guide: run Azure Key Vault locally', href: '/docs/how-to/run-azure-key-vault-locally' },
+      { label: 'Azurite and the other Azure emulators compared', href: '/compare/azurite' },
+    ],
   },
   'gcp/bigquery': {
     description:

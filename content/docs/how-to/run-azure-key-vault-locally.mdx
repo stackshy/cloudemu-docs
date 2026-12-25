@@ -1,0 +1,284 @@
+---
+title: Run Azure Key Vault locally
+description: "Run a local Azure Key Vault in Docker and read secrets from it with the Azure SDK for Python, Node.js or Go. You don't need an Azure subscription."
+---
+
+Azurite covers Azure Storage, but it has no Key Vault. This guide starts one on your laptop, so an app that reads its secrets from Key Vault can run and be tested without Azure.
+
+You need Docker and Python 3. There are [Node.js](#nodejs) and [Go](#go) versions further down.
+
+<div className="u-steps">
+
+## Start it
+
+```bash
+docker run --rm -p 4568:4568 cloudemu/cloudemu
+```
+
+Key Vault is now on `https://localhost:4568`. The first part of the path is the vault name, so `https://localhost:4568/local` is a vault called `local`. You don't have to create it first.
+
+## Save the certificate
+
+The Azure SDK only talks to Key Vault over HTTPS. cloudemu makes its own certificate when it starts, so save it where your code can find it. In a second terminal:
+
+```bash
+openssl s_client -connect localhost:4568 </dev/null 2>/dev/null \
+  | openssl x509 > cloudemu.pem
+```
+
+Run this again after a restart, because the certificate changes.
+
+## Create the client
+
+```bash
+pip install azure-keyvault-secrets azure-identity
+```
+
+`DefaultAzureCredential` needs a real Azure login. Locally, a small class that returns a fixed token takes its place:
+
+```python title="vault.py"
+import os
+
+from azure.core.credentials import AccessToken
+from azure.identity import DefaultAzureCredential
+from azure.keyvault.secrets import SecretClient
+
+
+class LocalCredential:
+    def get_token(self, *scopes, **kwargs):
+        return AccessToken("local", 4102444800)
+
+
+def secret_client():
+    url = os.environ["KEY_VAULT_URL"]
+
+    if url.startswith("https://localhost:"):
+        return SecretClient(
+            url,
+            LocalCredential(),
+            connection_verify="cloudemu.pem",
+            verify_challenge_resource=False,
+        )
+
+    return SecretClient(url, DefaultAzureCredential())
+```
+
+The rest of your app calls `secret_client()` and doesn't know which vault it got. `verify_challenge_resource=False` is needed because the SDK otherwise refuses a vault address outside `vault.azure.net`.
+
+## Store and read a secret
+
+```python title="app.py"
+from vault import secret_client
+
+client = secret_client()
+
+client.set_secret("db-password", "first")
+client.set_secret("db-password", "second")
+
+print(client.get_secret("db-password").value)
+print(len(list(client.list_properties_of_secret_versions("db-password"))), "versions")
+```
+
+```bash
+export KEY_VAULT_URL=https://localhost:4568/local
+python app.py
+```
+
+```text
+second
+2 versions
+```
+
+</div>
+
+## Delete and recover
+
+Soft delete works as in Azure. A deleted secret can't be read until you recover it:
+
+```python title="recover.py"
+from azure.core.exceptions import ResourceNotFoundError
+
+from vault import secret_client
+
+client = secret_client()
+
+client.begin_delete_secret("db-password").wait()
+
+try:
+    client.get_secret("db-password")
+except ResourceNotFoundError:
+    print("deleted")
+
+client.begin_recover_deleted_secret("db-password").wait()
+print(client.get_secret("db-password").value)
+```
+
+```text
+deleted
+second
+```
+
+## In your tests
+
+Give every test its own vault name and they can't see each other's secrets:
+
+```python title="test_vault.py"
+import uuid
+
+import pytest
+
+from vault import secret_client
+
+
+@pytest.fixture
+def vault(monkeypatch):
+    name = f"test-{uuid.uuid4().hex[:8]}"
+    monkeypatch.setenv("KEY_VAULT_URL", f"https://localhost:4568/{name}")
+    return secret_client()
+
+
+def test_reads_the_newest_password(vault):
+    vault.set_secret("db-password", "old")
+    vault.set_secret("db-password", "new")
+
+    assert vault.get_secret("db-password").value == "new"
+
+
+def test_starts_empty(vault):
+    assert list(vault.list_properties_of_secrets()) == []
+```
+
+```bash
+pip install pytest
+pytest test_vault.py
+```
+
+To delete everything in cloudemu at once:
+
+```bash
+curl --cacert cloudemu.pem -X POST https://localhost:4568/_cloudemu/reset
+```
+
+## Node.js
+
+```bash
+npm install @azure/keyvault-secrets
+```
+
+```js title="app.mjs"
+import { SecretClient } from "@azure/keyvault-secrets";
+
+const credential = {
+  getToken: async () => ({ token: "local", expiresOnTimestamp: Date.now() + 3600_000 }),
+};
+
+const client = new SecretClient("https://localhost:4568/local", credential, {
+  disableChallengeResourceVerification: true,
+});
+
+await client.setSecret("api-key", "abc123");
+console.log((await client.getSecret("api-key")).value);
+```
+
+Node reads the certificate from an environment variable:
+
+```bash
+NODE_EXTRA_CA_CERTS=cloudemu.pem node app.mjs
+```
+
+## Go
+
+```go title="main.go"
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
+	"github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azsecrets"
+)
+
+type localCredential struct{}
+
+func (localCredential) GetToken(context.Context, policy.TokenRequestOptions) (azcore.AccessToken, error) {
+	return azcore.AccessToken{Token: "local", ExpiresOn: time.Now().Add(time.Hour)}, nil
+}
+
+func main() {
+	pem, err := os.ReadFile("cloudemu.pem")
+	if err != nil {
+		log.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	roots.AppendCertsFromPEM(pem)
+
+	client, err := azsecrets.NewClient("https://localhost:4568/local", localCredential{}, &azsecrets.ClientOptions{
+		DisableChallengeResourceVerification: true,
+		ClientOptions: azcore.ClientOptions{
+			Transport: &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}},
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	if _, err := client.SetSecret(ctx, "api-key", azsecrets.SetSecretParameters{Value: to.Ptr("abc123")}, nil); err != nil {
+		log.Fatal(err)
+	}
+
+	secret, err := client.GetSecret(ctx, "api-key", "", nil) // "" reads the newest version
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(*secret.Value)
+}
+```
+
+## Keep secrets across restarts
+
+Everything is in memory by default. To keep it, mount a folder and turn on persistence:
+
+```bash
+docker run --rm --user root -p 4568:4568 -v "$PWD/state:/state" \
+  cloudemu/cloudemu serve \
+  --host 0.0.0.0 --persist --state-file=/state/cloudemu.json
+```
+
+The file isn't encrypted. Only put test values in it, and keep it out of git.
+
+## From another container
+
+The certificate covers `localhost` only. If your app runs in a container too, put both on one Docker network and add cloudemu's name to the certificate with `--tls-host`:
+
+```bash
+docker network create my-network
+docker run --rm --name cloudemu --network my-network -p 4568:4568 \
+  cloudemu/cloudemu serve --host 0.0.0.0 --tls-host cloudemu
+```
+
+[Save the certificate](#save-the-certificate) again and copy it into your app's container. The vault is at `https://cloudemu:4568/local`. `vault.py` above only checks for `localhost`, so add this address there too:
+
+```python
+if url.startswith(("https://localhost:", "https://cloudemu:")):
+```
+
+## What it doesn't do
+
+- It doesn't check access policies or role assignments. Any token is accepted, so test permissions against a real vault.
+- In 2.16.0, `update_secret_properties("db-password", enabled=False)` fails. Pass the version as the second argument.
+
+## Next steps
+
+- [Key Vault emulator page](/emulators/azure/key-vault): every Key Vault operation cloudemu supports
+- [Azurite and the other Azure emulators compared](/compare/azurite)
+- [Standalone server](/docs/standalone-server): ports, flags and the admin endpoints
