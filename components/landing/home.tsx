@@ -154,7 +154,7 @@ function RealWork() {
               <div className="n">OPT-IN / REAL DATA PLANE</div>
               <h3>Real engines</h3>
               <p>Opt in per engine and the resource does the real thing: Lambda runs your Python or Node code, ElastiCache speaks Redis, RDS runs SQL, VMs and containers run in Docker. Everything else stays in memory.</p>
-              <pre><span className="p">$ </span>docker run ghcr.io/stackshy/cloudemu:<span className="em">engines</span> --all-real</pre>
+              <pre><span className="p">$ </span>docker run cloudemu/cloudemu:<span className="em">engines</span> --all-real</pre>
             </div>
           </Reveal>
           <Reveal delay={0.06}>

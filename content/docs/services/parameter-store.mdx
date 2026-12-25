@@ -14,7 +14,7 @@ Reach for it whenever your code loads config from `/app/prod/...`, resolves a `S
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and point your existing production code at it — the same client, with only the endpoint redirected. The handler matches the `AmazonSSM.` `X-Amz-Target` prefix (AWS JSON 1.1), so a real `aws-sdk-go-v2/service/ssm` client with a custom endpoint works unchanged. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu`), which serves the AWS API on `http://localhost:4566`:
+Run cloudemu as a server and point your existing production code at it — the same client, with only the endpoint redirected. The handler matches the `AmazonSSM.` `X-Amz-Target` prefix (AWS JSON 1.1), so a real `aws-sdk-go-v2/service/ssm` client with a custom endpoint works unchanged. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 cloudemu/cloudemu`), which serves the AWS API on `http://localhost:4566`:
 
 ```bash
 cloudemu serve   # AWS API on http://localhost:4566

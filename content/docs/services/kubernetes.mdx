@@ -18,7 +18,7 @@ Reach for it when your code provisions clusters, or when it drives Kubernetes ob
 
 ## Create a cluster and drive its data plane
 
-Run cloudemu as a server and point the real SDK at it. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 -p 4570:4570 ghcr.io/stackshy/cloudemu`), which serves the AWS API on `http://localhost:4566` and the shared Kubernetes data plane alongside it — the server wires that data plane and issues kubeconfigs that point back at itself:
+Run cloudemu as a server and point the real SDK at it. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 -p 4570:4570 cloudemu/cloudemu`), which serves the AWS API on `http://localhost:4566` and the shared Kubernetes data plane alongside it — the server wires that data plane and issues kubeconfigs that point back at itself:
 
 ```bash
 cloudemu serve   # AWS API on http://localhost:4566, Kubernetes data plane wired in

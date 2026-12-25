@@ -14,7 +14,7 @@ Reach for it when your provisioning code creates a Bigtable instance, adds clust
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and point a `bigtableadmin` service at it — the same client, with only the endpoint redirected. Start it with `cloudemu serve` (or `docker run --rm -p 4569:4569 ghcr.io/stackshy/cloudemu`), which serves the GCP API on `http://localhost:4569`:
+Run cloudemu as a server and point a `bigtableadmin` service at it — the same client, with only the endpoint redirected. Start it with `cloudemu serve` (or `docker run --rm -p 4569:4569 cloudemu/cloudemu`), which serves the GCP API on `http://localhost:4569`:
 
 ```bash
 cloudemu serve   # GCP API on http://localhost:4569

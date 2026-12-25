@@ -48,7 +48,7 @@ export default function EmulatorsPage() {
           {`cloudemu emulates ${EMULATORS.length} services across AWS, Azure, Google Cloud and Oracle Cloud from one process. Start it once, point your app, SDK, CLI or Terraform at it, and work without a cloud account or a bill. Pick a service to see how to run it and which operations it supports.`}
         </p>
         <div className="max-w-2xl">
-          <CodeBlock label="BASH" code="docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu" />
+          <CodeBlock label="BASH" code="docker run -p 4566-4570:4566-4570 cloudemu/cloudemu" />
         </div>
         <p className="text-sm text-ink-3">
           Coming from LocalStack, Floci or another emulator?{' '}

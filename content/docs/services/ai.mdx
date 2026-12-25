@@ -17,7 +17,7 @@ Reach for it when your code invokes a model, deploys a model version, or orchest
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and point the real runtime client at it — this exercises the actual invoke path, request signing, and response parsing your production code uses. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu`), which serves the AWS API on `http://localhost:4566`:
+Run cloudemu as a server and point the real runtime client at it — this exercises the actual invoke path, request signing, and response parsing your production code uses. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 cloudemu/cloudemu`), which serves the AWS API on `http://localhost:4566`:
 
 ```bash
 cloudemu serve   # AWS API on http://localhost:4566

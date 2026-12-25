@@ -20,7 +20,7 @@ Reach for it when your code puts an item and reads it back by key, runs a query 
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and point the real SDK at it, so your production data-access code runs unchanged. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu`), which serves the AWS API on `http://localhost:4566`:
+Run cloudemu as a server and point the real SDK at it, so your production data-access code runs unchanged. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 cloudemu/cloudemu`), which serves the AWS API on `http://localhost:4566`:
 
 ```bash
 cloudemu serve   # AWS API on http://localhost:4566

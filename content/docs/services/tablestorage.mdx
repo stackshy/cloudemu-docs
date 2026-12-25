@@ -14,7 +14,7 @@ Reach for it when your code stores or queries entities in Table Storage — a se
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server, then point the stock `aztables` client at it — only the endpoint changes. Start it with `cloudemu serve` (or `docker run --rm -p 4568:4568 ghcr.io/stackshy/cloudemu`), which serves the Azure API on `https://localhost:4568` (self-signed TLS):
+Run cloudemu as a server, then point the stock `aztables` client at it — only the endpoint changes. Start it with `cloudemu serve` (or `docker run --rm -p 4568:4568 cloudemu/cloudemu`), which serves the Azure API on `https://localhost:4568` (self-signed TLS):
 
 ```bash
 cloudemu serve   # Azure API on https://localhost:4568 (self-signed TLS)
