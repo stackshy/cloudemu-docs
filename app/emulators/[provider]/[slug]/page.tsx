@@ -34,6 +34,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 }
 
 function faq(e: Emulator) {
+  if (e.details) return e.details.faq;
   const p = PROVIDER_INFO[e.provider];
   return [
     {
@@ -98,7 +99,7 @@ export default async function EmulatorPage(props: Params) {
           {e.name} emulator
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-ink-2">
-          {`Run ${e.name} on your machine. cloudemu serves the ${e.short} API from memory, so your app, the ${p.label} SDKs, the CLI and Terraform work against it unchanged. No ${p.account}, nothing billed.`}
+          {e.details?.intro ?? `Run ${e.name} on your machine. cloudemu serves the ${e.short} API from memory, so your app, the ${p.label} SDKs, the CLI and Terraform work against it unchanged. No ${p.account}, nothing billed.`}
         </p>
         <ul className="mt-5 flex flex-wrap gap-2 font-mono text-[11px] text-ink-3">
           {[`${e.operations.length} operations`, `${p.label} :${p.port}`, 'No account needed', 'MIT licensed'].map((t) => (
@@ -120,13 +121,41 @@ export default async function EmulatorPage(props: Params) {
       <section className="mb-12">
         <h2 className="font-serif mb-2 text-2xl font-semibold tracking-[-0.015em] text-ink">Point your app at it</h2>
         <p className="text-ink-2">
-          {`Your app keeps its normal ${p.label} client. You only change where it sends requests.`}
+          {e.details?.connect?.text ?? `Your app keeps its normal ${p.label} client. You only change where it sends requests.`}
         </p>
         {snippets.map((s) => (
           <CodeBlock key={s.label} label={s.label} code={s.code} />
         ))}
-        <p className="text-sm text-ink-3">{connectNote(e.provider)}</p>
+        <p className="text-sm text-ink-3">{connectNote(e)}</p>
       </section>
+
+      {e.details && (
+        <section className="mb-12">
+          <h2 className="font-serif mb-2 text-2xl font-semibold tracking-[-0.015em] text-ink">Try it</h2>
+          <p className="text-ink-2">{e.details.example.text}</p>
+          {e.details.example.snippets.map((s) => (
+            <CodeBlock key={s.label} label={s.label} code={s.code} />
+          ))}
+          {e.details.example.output && (
+            <>
+              <p className="text-ink-2">It prints:</p>
+              <CodeBlock label="OUTPUT" code={e.details.example.output} />
+            </>
+          )}
+        </section>
+      )}
+
+      {e.details && e.details.missing.length > 0 && (
+        <section className="mb-12">
+          <h2 className="font-serif mb-2 text-2xl font-semibold tracking-[-0.015em] text-ink">What does not work</h2>
+          <p className="mb-3 text-ink-2">Checked with cloudemu 2.16.0.</p>
+          <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-2">
+            {e.details.missing.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mb-12">
         <div className="mb-3 flex items-baseline justify-between">
@@ -188,6 +217,13 @@ export default async function EmulatorPage(props: Params) {
       <section className="border-t border-line pt-8">
         <h2 className="u-eyebrow mb-3">Next steps</h2>
         <ul className="space-y-2 text-[15px]">
+          {e.details?.links?.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink">
+                {l.label} <ArrowRight className="size-3.5" />
+              </Link>
+            </li>
+          ))}
           {e.docsPath && (
             <li>
               <Link href={e.docsPath} className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink">

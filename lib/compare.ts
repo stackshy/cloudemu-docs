@@ -295,7 +295,7 @@ export const COMPARISONS: Comparison[] = [
       'Use Google\'s emulators when you need the closest behaviour for those five services. Use cloudemu when your app also needs Cloud Storage, Compute Engine, IAM or other GCP services locally.',
     rows: [
       { label: 'Services', cloudemu: `${N.gcp} GCP services, including Cloud Storage, Compute Engine, IAM, BigQuery and Cloud Run`, them: 'Pub/Sub, Firestore, Datastore, Bigtable and Spanner' },
-      { label: 'Pub/Sub, Firestore, Bigtable, Spanner', cloudemu: 'Included, in memory (API-compatible, not Google\'s engine)', them: 'One emulator each, built by Google' },
+      { label: 'Pub/Sub, Firestore, Bigtable, Spanner', cloudemu: 'Included, in memory, over REST (not Google\'s engine)', them: 'One emulator each, built by Google' },
       { label: 'Datastore', cloudemu: 'Not included', them: 'Legacy emulator. Google points to the Firestore emulator in Datastore mode.' },
       { label: 'Cloud Storage', cloudemu: 'Included', them: 'No official emulator' },
       { label: 'How it runs', cloudemu: 'One process on port 4569', them: 'A separate process per emulator, each on its own port' },
