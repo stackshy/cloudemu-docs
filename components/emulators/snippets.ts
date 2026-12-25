@@ -1,3 +1,4 @@
+import type { Snippet } from '@/data/emulator-details';
 import type { Emulator, Provider } from '@/lib/emulators';
 
 /** The command that starts cloudemu with this cloud's port published. */
@@ -9,8 +10,6 @@ export function dockerCommand(provider: Provider): string {
   return 'docker run -p 4566-4570:4566-4570 cloudemu/cloudemu';
 }
 
-export type Snippet = { label: string; code: string };
-
 /** boto3 client name for an AWS CLI service name (they match except these). */
 function boto3Name(cli: string): string {
   if (cli === 's3api') return 's3';
@@ -20,6 +19,7 @@ function boto3Name(cli: string): string {
 
 /** How to point an existing app at this service: configuration only. */
 export function connectSnippets(e: Emulator): Snippet[] {
+  if (e.details?.connect) return e.details.connect.snippets;
   switch (e.provider) {
     case 'aws': {
       const out: Snippet[] = [
@@ -29,7 +29,7 @@ export function connectSnippets(e: Emulator): Snippet[] {
             'export AWS_ENDPOINT_URL=http://127.0.0.1:4566',
             'export AWS_ACCESS_KEY_ID=test',
             'export AWS_SECRET_ACCESS_KEY=test',
-            'export AWS_REGION=us-east-1',
+            'export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1',
           ].join('\n'),
         },
       ];
@@ -66,7 +66,7 @@ export function connectSnippets(e: Emulator): Snippet[] {
         {
           label: 'GO',
           code: [
-            '// Pass these options to any cloud.google.com/go client constructor.',
+            '// Pass these options to a cloud.google.com/go client that uses REST.',
             'opts := []option.ClientOption{',
             '    option.WithEndpoint("http://127.0.0.1:4569"),',
             '    option.WithoutAuthentication(),',
@@ -93,14 +93,15 @@ export function connectSnippets(e: Emulator): Snippet[] {
 }
 
 /** One sentence under the snippets, per cloud. */
-export function connectNote(provider: Provider): string {
-  switch (provider) {
+export function connectNote(e: Emulator): string {
+  if (e.details?.connect) return e.details.connect.note;
+  switch (e.provider) {
     case 'aws':
       return 'AWS SDKs, the AWS CLI and the Terraform AWS provider read AWS_ENDPOINT_URL, so your code does not change. In production, leave it unset.';
     case 'azure':
       return 'Azure is served over HTTPS with a self-signed certificate. In other languages, set the Resource Manager endpoint (for example base_url in the Python SDK) to the same address.';
     case 'gcp':
-      return 'In other languages, set the client\'s API endpoint to http://127.0.0.1:4569 and turn off authentication.';
+      return 'In other languages, set the client\'s API endpoint to http://127.0.0.1:4569 and turn off authentication. cloudemu serves Google\'s REST APIs. If a client library uses gRPC by default, switch it to REST (transport="rest" in Python).';
     case 'oci':
       return 'In other languages, point the client\'s service endpoint at the same address (Python service_endpoint=, Java setEndpoint).';
   }

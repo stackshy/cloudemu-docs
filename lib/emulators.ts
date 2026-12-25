@@ -12,6 +12,7 @@
  */
 import catalogJson from '@/data/emulator-catalog.json';
 import cliJson from '@/data/aws-cli-examples.json';
+import { EMULATOR_DETAILS, type EmulatorDetails } from '@/data/emulator-details';
 import { coverage, nongoals, type CoverageOperation } from './coverage.generated';
 
 export type Provider = 'aws' | 'azure' | 'gcp' | 'oci';
@@ -86,10 +87,24 @@ export type Emulator = {
   operations: CoverageOperation[];
   awsCli?: string;
   limits: string[];
+  details?: EmulatorDetails;
   siblings: Sibling[];
   docsPath?: string;
   path: string;
 };
+
+/**
+ * The limits of a service that apply to one cloud. The notes are kept per
+ * portable service, so a note that opens with another cloud's name is about
+ * that cloud's version of the service.
+ */
+function limitsFor(service: string, provider: Provider): string[] {
+  return (nongoals[service] ?? []).filter((text) => {
+    const cloud = /^\W*(AWS|Amazon|Azure|GCP|Google|OCI|Oracle)\b/.exec(text)?.[1];
+    const owner = cloud && ({ AWS: 'aws', Amazon: 'aws', Azure: 'azure', GCP: 'gcp', Google: 'gcp', OCI: 'oci', Oracle: 'oci' } as Record<string, Provider>)[cloud];
+    return !owner || owner === provider;
+  });
+}
 
 function build(): Emulator[] {
   const out: Emulator[] = [];
@@ -110,7 +125,8 @@ function build(): Emulator[] {
         service: entry.service,
         operations: entry.operations,
         awsCli: provider === 'aws' ? cliExamples[native] : undefined,
-        limits: nongoals[entry.service] ?? [],
+        limits: limitsFor(entry.service, provider),
+        details: EMULATOR_DETAILS[`${provider}/${slug}`],
         siblings: [],
         docsPath: DOCS_PAGE[entry.service] ? `/docs/services/${DOCS_PAGE[entry.service]}` : undefined,
         path: `/emulators/${provider}/${slug}`,
@@ -148,6 +164,7 @@ export function emulatorTitle(e: Emulator): string {
 }
 
 export function emulatorDescription(e: Emulator): string {
+  if (e.details) return e.details.description;
   const p = PROVIDER_INFO[e.provider];
   return `Run ${e.name} on your machine with cloudemu, in one Docker container. ${e.operations.length} supported operations, the real ${p.label} SDKs and CLIs, no ${p.account} and no bill.`;
 }
