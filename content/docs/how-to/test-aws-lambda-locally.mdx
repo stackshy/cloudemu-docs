@@ -1,0 +1,179 @@
+---
+title: Test AWS Lambda locally
+description: "Run your Python or Node.js Lambda functions on your own machine with the AWS CLI and SDKs. It's free and you don't need an AWS account."
+---
+
+This guide runs a real Lambda function on your laptop. You create it with the normal `aws lambda` commands, invoke it and get back what your code returned. You don't need an AWS account.
+
+You need Docker and the AWS CLI.
+
+<div className="u-steps">
+
+## Start cloudemu with the functions engine
+
+```bash
+docker run --rm -p 4566:4566 cloudemu/cloudemu:engines \
+  --host 0.0.0.0 --functions=subprocess
+```
+
+The `engines` image comes with `python3` and `node`. When it starts, look for this line in the output:
+
+```
+  functions   real (subprocess (python3/node))
+```
+
+In a second terminal, point the AWS CLI at it. cloudemu accepts any credentials by default:
+
+```bash
+export AWS_ENDPOINT_URL=http://127.0.0.1:4566
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+```
+
+## Write a function
+
+```python title="handler.py"
+def handler(event, context):
+    name = event.get("name", "world")
+    return {"statusCode": 200, "body": f"hello {name}"}
+```
+
+```bash
+zip function.zip handler.py
+```
+
+## Create it
+
+```bash
+aws lambda create-function \
+  --function-name hello \
+  --runtime python3.12 \
+  --handler handler.handler \
+  --role arn:aws:iam::000000000000:role/lambda-role \
+  --zip-file fileb://function.zip
+```
+
+The function is `Active` right away, so you can invoke it immediately.
+
+In 2.16 the image runs every Python function on Python 3.11 and every Node.js function on Node 18, whichever `--runtime` you choose. It has no extra packages, so if your function uses `boto3` or anything else, put it in the zip.
+
+## Invoke it
+
+```bash
+aws lambda invoke --function-name hello \
+  --cli-binary-format raw-in-base64-out \
+  --payload '{"name":"cloudemu"}' out.json
+
+cat out.json
+# {"statusCode": 200, "body": "hello cloudemu"}
+```
+
+</div>
+
+## Change the code and run it again
+
+Edit `handler.py`, zip it again, and push the new code:
+
+```bash
+zip function.zip handler.py
+aws lambda update-function-code --function-name hello --zip-file fileb://function.zip
+aws lambda invoke --function-name hello --cli-binary-format raw-in-base64-out \
+  --payload '{"name":"cloudemu"}' out.json
+```
+
+The next invoke runs the new version. Your function can read environment variables. Set them, then upload the code again:
+
+```bash
+aws lambda update-function-configuration --function-name hello \
+  --environment 'Variables={GREETING=hey}'
+aws lambda update-function-code --function-name hello --zip-file fileb://function.zip
+```
+
+On AWS the second command isn't needed. In cloudemu 2.16 the function only sees new values after its code is uploaded. You can also pass `--environment` to `create-function`.
+
+## Node.js
+
+Use a CommonJS `index.js` handler:
+
+```javascript title="index.js"
+exports.handler = async (event) => ({
+  statusCode: 200,
+  body: `sum=${event.a + event.b}`,
+});
+```
+
+```bash
+zip node.zip index.js
+aws lambda create-function --function-name add --runtime nodejs20.x \
+  --handler index.handler --role arn:aws:iam::000000000000:role/lambda-role \
+  --zip-file fileb://node.zip
+
+aws lambda invoke --function-name add --cli-binary-format raw-in-base64-out \
+  --payload '{"a":2,"b":3}' out.json
+# {"statusCode":200,"body":"sum=5"}
+```
+
+ES module handlers (`index.mjs`) don't work in cloudemu 2.16, so use `index.js` for now.
+
+## Test the error path
+
+If your handler throws, the invoke still returns HTTP 200 and sets `FunctionError`, the same as AWS:
+
+```python title="bad.py"
+def handler(event, context):
+    raise ValueError("boom")
+```
+
+```bash
+zip bad.zip bad.py
+aws lambda create-function --function-name bad --runtime python3.12 \
+  --handler bad.handler --role arn:aws:iam::000000000000:role/lambda-role \
+  --zip-file fileb://bad.zip
+
+aws lambda invoke --function-name bad out.json
+```
+
+```json
+{
+  "StatusCode": 200,
+  "FunctionError": "Unhandled",
+  "ExecutedVersion": "$LATEST"
+}
+```
+
+The error message is in the output file. Use this to test what your app does when a function fails.
+
+## From your own code
+
+Current AWS SDKs read `AWS_ENDPOINT_URL`, so most apps need no code change. You can also set the endpoint in code, for example with boto3:
+
+```python
+import boto3, json
+
+client = boto3.client(
+    "lambda",
+    endpoint_url="http://127.0.0.1:4566",
+    region_name="us-east-1",
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+resp = client.invoke(FunctionName="hello", Payload=json.dumps({"name": "boto3"}))
+print(resp["Payload"].read().decode())
+```
+
+## Without the functions engine
+
+The plain `cloudemu/cloudemu` image can't run your code. You can create, update, list and delete functions, but `invoke` only returns the payload you sent. That's enough if you just want to check that Terraform creates your functions.
+
+## Reset between tests
+
+```bash
+curl -X POST http://127.0.0.1:4566/_cloudemu/reset
+```
+
+This deletes all functions and everything else in cloudemu.
+
+## Next steps
+
+- [Real engines](/docs/real-engines): databases, Redis, containers and VMs on the same server
+- [Terraform](/docs/terraform): create the same function with `aws_lambda_function`
+- [Lambda emulator page](/emulators/aws/lambda): every Lambda API cloudemu supports
