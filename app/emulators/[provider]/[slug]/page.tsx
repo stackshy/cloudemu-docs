@@ -121,7 +121,7 @@ export default async function EmulatorPage(props: Params) {
       <section className="mb-12">
         <h2 className="font-serif mb-2 text-2xl font-semibold tracking-[-0.015em] text-ink">Point your app at it</h2>
         <p className="text-ink-2">
-          {`Your app keeps its normal ${p.label} client. You only change where it sends requests.`}
+          {e.details?.connect?.text ?? `Your app keeps its normal ${p.label} client. You only change where it sends requests.`}
         </p>
         {snippets.map((s) => (
           <CodeBlock key={s.label} label={s.label} code={s.code} />

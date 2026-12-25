@@ -9,7 +9,7 @@ export type EmulatorDetails = {
   description: string;
   intro: string;
   /** Replaces the cloud's general snippets and the note under them. */
-  connect?: { snippets: Snippet[]; note: string };
+  connect?: { text: string; snippets: Snippet[]; note: string };
   example: { text: string; snippets: Snippet[]; output?: string };
   /** What does not work, so nobody finds out halfway through. */
   missing: string[];
@@ -58,7 +58,7 @@ print(urlopen(url).read())`,
       },
       {
         q: 'Are my files kept after a restart?',
-        a: 'Not by default, everything is in memory. Start cloudemu with --persist to save the state to a file. The S3 guide shows the full command.',
+        a: 'Not by default, everything is in memory. Start cloudemu with --persist and --state-file to save the state to a file. The S3 guide shows the full Docker command.',
       },
       {
         q: 'Do I need path-style addressing?',
@@ -138,9 +138,10 @@ except ClientError as e:
       },
       {
         q: 'Is my data kept after a restart?',
-        a: 'Not by default, everything is in memory. Start cloudemu with --persist to save the state to a file.',
+        a: 'Not by default, everything is in memory. Start cloudemu with --persist and --state-file to save the state to a file. The guide linked below shows the full Docker command for S3, and it saves DynamoDB tables as well.',
       },
     ],
+    links: [{ label: 'Guide: run S3 locally with Docker, with persistence', href: '/docs/how-to/run-s3-locally-with-docker' }],
   },
   'azure/key-vault': {
     description:
@@ -148,6 +149,7 @@ except ClientError as e:
     intro:
       'A Key Vault for local development and tests, since we found no official emulator from Microsoft. It stores secrets with versions and soft delete, plus keys and certificates. The Azure SDK clients talk to it over HTTPS.',
     connect: {
+      text: 'Your app keeps the Azure SDK. When you run it locally, create the client with the local vault URL and a fixed token.',
       snippets: [
         {
           label: 'PYTHON',
@@ -181,7 +183,7 @@ const client = new SecretClient("https://localhost:4568/local", credential, {
 });`,
         },
       ],
-      note: 'The first part of the path is the vault name, "local" here. Pick any name; each one is a separate vault and you don\'t have to create it first. The credential returns a fixed token because no Azure login is involved, and the certificate is self-signed, so the client has to skip the TLS check.',
+      note: 'The first part of the path is the vault name, "local" here. Pick any name; each one is a separate vault and you don\'t have to create it first. The credential returns a fixed token because no Azure login is involved, and the certificate is self-signed, so these clients skip the TLS check. You can also add the certificate to the ones your client trusts.',
     },
     example: {
       text: 'With the Python client from above, this stores two versions of a secret and reads the latest one.',
@@ -199,6 +201,7 @@ print(len(list(client.list_properties_of_secret_versions("db-password"))))`,
     },
     missing: [
       'Changing the properties of a secret without naming its version (update_secret_properties("db-password", enabled=False)) returns BadRequest.',
+      'begin_create_certificate(...).result() returns None in Python. The certificate is created, so read it with get_certificate().',
       'Access policies and role assignments are not checked. Any token is accepted.',
     ],
     faq: [
@@ -227,6 +230,7 @@ print(len(list(client.list_properties_of_secret_versions("db-password"))))`,
     intro:
       'For code and Terraform that create and change BigQuery datasets, tables and schemas. It does not store rows or run SQL yet, so it is not the right tool for testing queries.',
     connect: {
+      text: 'Your app keeps the BigQuery client. When you run it locally, create it with the local endpoint and without credentials.',
       snippets: [
         {
           label: 'PYTHON',
@@ -261,7 +265,7 @@ for table in client.list_tables("shop"):
       output: `orders ['id', 'total']`,
     },
     missing: [
-      'SQL. client.query() and every other job returns 405.',
+      'SQL. client.query() returns 405, and load jobs return 501.',
       'Rows. insert_rows_json() returns 405 and list_rows() returns 404, so tables have a schema but no data.',
     ],
     faq: [
@@ -289,6 +293,7 @@ for table in client.list_tables("shop"):
     intro:
       'A Firestore for local development that needs neither Java nor the gcloud CLI. It speaks Firestore\'s REST API, so clients have to use REST instead of gRPC. Node and Go have a setting for that.',
     connect: {
+      text: 'Your app keeps the Firestore client. When you run it locally, create it with the local address, REST turned on and no login.',
       snippets: [
         {
           label: 'NODE',
@@ -329,9 +334,10 @@ console.log(pro.docs.map((doc) => doc.data()));`,
       output: `[ { name: 'Ana', plan: 'pro' } ]`,
     },
     missing: [
-      'gRPC. The Python client uses gRPC only, so it can\'t connect.',
+      'gRPC. The normal Python client (firestore.Client) uses it, so it can\'t connect.',
       'Real-time listeners (onSnapshot). They need gRPC and never fire.',
-      'runTransaction() in the Node client fails with "Transaction ID was missing". Batched writes work.',
+      'Transactions that read and then write in the Node client. They fail with "Transaction ID was missing".',
+      'BulkWriter and recursiveDelete() in the Node client. Use db.batch() instead.',
       'Security rules are not evaluated.',
     ],
     faq: [
@@ -345,7 +351,7 @@ console.log(pro.docs.map((doc) => doc.data()));`,
       },
       {
         q: 'Do queries and batched writes work?',
-        a: 'Yes. Filters, ordering, limits, count() and batched writes work.',
+        a: 'Yes. Filters, ordering, limits, count() and db.batch() work.',
       },
     ],
     links: [
