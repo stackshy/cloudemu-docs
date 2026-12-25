@@ -14,7 +14,7 @@ Reach for it when your code provisions a search service and then indexes and que
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and let the real Azure SDKs walk the flow — provision over ARM, then index and query against the data plane. Start it with `cloudemu serve` (or `docker run --rm -p 4568:4568 ghcr.io/stackshy/cloudemu`), which serves the Azure API on `https://localhost:4568` (self-signed TLS):
+Run cloudemu as a server and let the real Azure SDKs walk the flow — provision over ARM, then index and query against the data plane. Start it with `cloudemu serve` (or `docker run --rm -p 4568:4568 cloudemu/cloudemu`), which serves the Azure API on `https://localhost:4568` (self-signed TLS):
 
 ```bash
 cloudemu serve   # Azure API on https://localhost:4568 (self-signed TLS)
