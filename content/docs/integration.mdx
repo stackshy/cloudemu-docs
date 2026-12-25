@@ -14,7 +14,7 @@ The pattern: **run cloudemu in server mode and point your app's *existing* cloud
 ## 1. Run cloudemu in server mode
 
 ```bash
-cloudemu serve      # or: docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu:latest
+cloudemu serve      # or: docker run --rm -p 4566:4566 cloudemu/cloudemu
 ```
 
 It prints the live endpoints — AWS `http://127.0.0.1:4566`, Azure `https://127.0.0.1:4568`, GCP `http://127.0.0.1:4569`, OCI `http://127.0.0.1:4571`. See [Standalone Server](/docs/standalone-server) for ports, flags, and `cloudemu env`.
@@ -86,7 +86,7 @@ Wiring cloudemu into an existing service with an assistant? Paste this into your
 ```markdown
 cloudemu (github.com/stackshy/cloudemu/v2) is a standalone, in-memory cloud emulator.
 To integrate it with THIS service: run it as a server
-(`docker run -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4571:4571 ghcr.io/stackshy/cloudemu`, or
+(`docker run -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4571:4571 cloudemu/cloudemu`, or
 `cloudemu serve`) and point the RUNNING service's SDK at its endpoint. Override the
 endpoint however this codebase configures its clients: AWS AWS_ENDPOINT_URL env or
 o.BaseEndpoint, GCP option.WithEndpoint(...) + option.WithoutAuthentication(), Azure

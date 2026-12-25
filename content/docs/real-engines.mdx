@@ -44,10 +44,10 @@ Wire one in, create the resource with the normal SDK/CLI, connect a real client 
 
 ## From the standalone server, no Go required
 
-You don't have to write Go to use the real engines. The **`ghcr.io/stackshy/cloudemu:engines`** Docker image (built from `contrib/server`, also available as the `cloudemu-server` binary) wires them into the standalone servers. Turn on what you want and point any SDK or CLI at it:
+You don't have to write Go to use the real engines. The **`cloudemu/cloudemu:engines`** Docker image (built from `contrib/server`, also available as the `cloudemu-server` binary) wires them into the standalone servers. Turn on what you want and point any SDK or CLI at it:
 
 ```bash
-docker run --rm -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu:engines \
+docker run --rm -p 4566-4570:4566-4570 cloudemu/cloudemu:engines \
   --host 0.0.0.0 --cache=redis --functions=subprocess
 
 export AWS_ENDPOINT_URL=http://localhost:4566

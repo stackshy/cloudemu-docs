@@ -39,9 +39,9 @@ export type Comparison = {
   emulators: { label: string; href: string };
 };
 
-export const RUN = 'docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu';
+export const RUN = 'docker run -p 4566-4570:4566-4570 cloudemu/cloudemu';
 export const RUN_OCI =
-  'docker run -p 4566-4571:4566-4571 ghcr.io/stackshy/cloudemu serve --host 0.0.0.0 --providers aws,azure,gcp,oci';
+  'docker run -p 4566-4571:4566-4571 cloudemu/cloudemu serve --host 0.0.0.0 --providers aws,azure,gcp,oci';
 
 // Shown on every comparison page, so the limits are stated next to the claims.
 export const CLOUDEMU_LIMITS = [

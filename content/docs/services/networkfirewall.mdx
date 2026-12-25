@@ -14,7 +14,7 @@ Reach for it when your code provisions firewalls, policies, or rule groups, or t
 
 ## Drive it with the real SDK
 
-Run cloudemu as a server and point the real `networkfirewall` client at it — the emulator speaks AWS JSON 1.0 on the `NetworkFirewall_20201112.` target prefix, so a real `aws-sdk-go-v2/service/networkfirewall` client works with only its endpoint rewritten. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 ghcr.io/stackshy/cloudemu`), which serves the AWS API on `http://localhost:4566`:
+Run cloudemu as a server and point the real `networkfirewall` client at it — the emulator speaks AWS JSON 1.0 on the `NetworkFirewall_20201112.` target prefix, so a real `aws-sdk-go-v2/service/networkfirewall` client works with only its endpoint rewritten. Start it with `cloudemu serve` (or `docker run --rm -p 4566:4566 cloudemu/cloudemu`), which serves the AWS API on `http://localhost:4566`:
 
 ```bash
 cloudemu serve   # AWS API on http://localhost:4566

@@ -51,18 +51,16 @@ export function ogCard(eyebrow: string) {
             <span style={{ color: ink }}>.</span>
           </div>
           <div style={{ display: 'flex', fontSize: 32, color: ink2, marginTop: 30, maxWidth: 960, lineHeight: 1.3 }}>
-            A real emulator of AWS, Azure, GCP &amp; OCI you point real code at — answers straight from RAM.
+            Run AWS, Azure, GCP, OCI and Kubernetes APIs on your laptop. No cloud account, no bill.
           </div>
         </div>
 
         <div style={{ ...row, fontSize: 24, borderTop: `2px solid ${rule}`, paddingTop: 22 }}>
           <div style={{ display: 'flex' }}>
-            <span style={{ color: ember }}>90</span>
-            <span>&nbsp;services ·&nbsp;</span>
-            <span style={{ color: ember }}>3</span>
-            <span>&nbsp;clouds · 0 accounts</span>
+            <span style={{ color: ember }}>$&nbsp;</span>
+            <span style={{ color: ink }}>docker run cloudemu/cloudemu</span>
           </div>
-          <div style={{ display: 'flex' }}>~10 ms / call</div>
+          <div style={{ display: 'flex' }}>open source, MIT</div>
         </div>
       </div>
     ),

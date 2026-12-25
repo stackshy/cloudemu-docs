@@ -65,7 +65,7 @@ The driver is the contract — every consumer above this line sees the same inte
 The `server/` package wraps drivers with handlers that speak each cloud's real wire protocol. The recommended way to use cloudemu is to run this server — as a standalone process or the Docker image — and point a real SDK client at its endpoint:
 
 ```go
-// Terminal: cloudemu serve  (or docker run -p 4566:4566 ghcr.io/stackshy/cloudemu)
+// Terminal: cloudemu serve  (or docker run -p 4566:4566 cloudemu/cloudemu)
 client := s3.NewFromConfig(cfg, func(o *s3.Options) {
     o.BaseEndpoint = aws.String("http://127.0.0.1:4566") // or AWS_ENDPOINT_URL
 })

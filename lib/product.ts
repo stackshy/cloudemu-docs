@@ -17,10 +17,10 @@ export const PRODUCT = {
   module: 'github.com/stackshy/cloudemu/v2',
   goVersion: '1.25',
   /** The primary way to run cloudemu: one container, then point the app at it. */
-  install: 'docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu',
+  install: 'docker run -p 4566-4570:4566-4570 cloudemu/cloudemu',
   /** Only for Go unit tests inside code that imports cloudemu. */
   goGet: 'go get github.com/stackshy/cloudemu/v2',
-  dockerImage: 'ghcr.io/stackshy/cloudemu:latest',
+  dockerImage: 'cloudemu/cloudemu:latest',
   repo: 'https://github.com/stackshy/cloudemu',
   email: 'connect@cloudemu.info',
   license: 'MIT',
@@ -91,6 +91,6 @@ client := s3.NewFromConfig(cfg, func(o *s3.Options) {
     lang: 'bash',
     command: `docker run --rm \\
   -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4570:4570 -p 4571:4571 \\
-  ghcr.io/stackshy/cloudemu:latest`,
+  cloudemu/cloudemu:latest`,
   },
 ];
