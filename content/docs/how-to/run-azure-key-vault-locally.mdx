@@ -148,6 +148,11 @@ def test_starts_empty(vault):
     assert list(vault.list_properties_of_secrets()) == []
 ```
 
+```bash
+pip install pytest
+pytest test_vault.py
+```
+
 To delete everything in cloudemu at once:
 
 ```bash
@@ -253,14 +258,19 @@ The file isn't encrypted. Only put test values in it, and keep it out of git.
 
 ## From another container
 
-The certificate covers `localhost` only. If your app runs in the same Docker network and reaches cloudemu as `cloudemu`, add that name when you start it:
+The certificate covers `localhost` only. If your app runs in a container too, put both on one Docker network and add cloudemu's name to the certificate with `--tls-host`:
 
 ```bash
-docker run --rm --name cloudemu --network my-network cloudemu/cloudemu \
-  serve --host 0.0.0.0 --tls-host cloudemu
+docker network create my-network
+docker run --rm --name cloudemu --network my-network -p 4568:4568 \
+  cloudemu/cloudemu serve --host 0.0.0.0 --tls-host cloudemu
 ```
 
-The vault is then at `https://cloudemu:4568/local`. `vault.py` above only checks for `localhost`, so add this address there too.
+[Save the certificate](#save-the-certificate) again and copy it into your app's container. The vault is at `https://cloudemu:4568/local`. `vault.py` above only checks for `localhost`, so add this address there too:
+
+```python
+if url.startswith(("https://localhost:", "https://cloudemu:")):
+```
 
 ## What it doesn't do
 
