@@ -81,7 +81,7 @@ function Integrate() {
             <div className="n">SERVER MODE · INTEGRATION / E2E</div>
             <h3>Run it, point real code at it</h3>
             <p>Start the binary or Docker image and aim your already-running app, CLI, or SDK — any language — at the printed endpoints. The real wire path runs end to end, exactly as production would.</p>
-            <pre><span className="p">$ </span>docker run -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4571:4571 ghcr.io/stackshy/<span className="em">cloudemu</span></pre>
+            <pre><span className="p">$ </span>docker run -p 4566-4570:4566-4570 cloudemu/<span className="em">cloudemu</span></pre>
           </div>
         </Reveal>
 
@@ -154,7 +154,7 @@ function RealWork() {
               <div className="n">OPT-IN / REAL DATA PLANE</div>
               <h3>Real engines</h3>
               <p>Opt in per engine and the resource does the real thing: Lambda runs your Python or Node code, ElastiCache speaks Redis, RDS runs SQL, VMs and containers run in Docker. Everything else stays in memory.</p>
-              <pre><span className="p">$ </span>docker run ghcr.io/stackshy/cloudemu:<span className="em">engines</span> --all-real</pre>
+              <pre><span className="p">$ </span>docker run cloudemu/cloudemu:<span className="em">engines</span> --all-real</pre>
             </div>
           </Reveal>
           <Reveal delay={0.06}>

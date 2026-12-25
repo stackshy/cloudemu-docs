@@ -12,13 +12,20 @@ Pick one:
 **Docker** (nothing to install):
 
 ```bash
-docker run --rm -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu
+docker run --rm -p 4566-4570:4566-4570 cloudemu/cloudemu
 ```
 
 **Homebrew** (macOS / Linux):
 
 ```bash
 brew install stackshy/tap/cloudemu
+cloudemu serve
+```
+
+**pip** (Linux, macOS and Windows, Python 3.8 or later):
+
+```bash
+pip install cloudemu
 cloudemu serve
 ```
 
@@ -37,6 +44,18 @@ cloudemu serve
 ```
 
 AWS is on `:4566`, Azure on `:4568` (HTTPS), GCP on `:4569` and Kubernetes on `:4570` (HTTPS). OCI on `:4571` is opt-in (`--providers aws,azure,gcp,oci`). Then point your app at it by changing only configuration, for example `AWS_ENDPOINT_URL=http://127.0.0.1:4566` with dummy credentials. No code change, no test file. See [Integrating cloudemu](/docs/integration) and [Standalone server](/docs/standalone-server).
+
+## GitHub Actions
+
+[setup-cloudemu](https://github.com/marketplace/actions/setup-cloudemu) starts cloudemu in a job and points the AWS CLI, the SDKs and Terraform at it. It needs no Docker and no secrets:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+  - uses: stackshy/setup-cloudemu@v1
+  - run: aws s3 mb s3://photos
+  - run: npm test
+```
 
 ## Go library (optional, for Go unit tests)
 

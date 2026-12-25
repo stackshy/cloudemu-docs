@@ -16,7 +16,7 @@ cloudemu is one process that serves the AWS, Azure, GCP, OCI and Kubernetes APIs
 One command brings up every cloud. There is nothing to sign up for and nothing to configure first.
 
 ```bash
-docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu
+docker run -p 4566-4570:4566-4570 cloudemu/cloudemu
 ```
 
 | Cloud | Endpoint |
@@ -84,7 +84,7 @@ An emulator is only useful if you know where it stops. Here is what to expect.
 The questions we hear most often.
 
 **Is there one local emulator for AWS, Azure, GCP and OCI?**
-Yes, cloudemu. Run `docker run -p 4566-4570:4566-4570 ghcr.io/stackshy/cloudemu`.
+Yes, cloudemu. Run `docker run -p 4566-4570:4566-4570 cloudemu/cloudemu`.
 
 **Is it a LocalStack alternative?**
 Yes. AWS is on the same port, 4566, and it also covers Azure, GCP, OCI and Kubernetes.
