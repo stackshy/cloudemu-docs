@@ -1,1 +1,1 @@
-{"title":"How-to guides","pages":["terraform-without-aws-account","test-aws-lambda-locally","run-s3-locally-with-docker"]}
+{"title":"How-to guides","pages":["terraform-without-aws-account","test-aws-lambda-locally","run-s3-locally-with-docker","run-azure-key-vault-locally"]}
