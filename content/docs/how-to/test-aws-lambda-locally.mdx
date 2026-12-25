@@ -54,6 +54,8 @@ aws lambda create-function \
 
 The function is `Active` right away, so you can invoke it immediately.
 
+In 2.16 the image runs every Python function on Python 3.11 and every Node.js function on Node 18, whichever `--runtime` you choose. It has no extra packages, so if your function uses `boto3` or anything else, put it in the zip.
+
 ## Invoke it
 
 ```bash
@@ -78,12 +80,15 @@ aws lambda invoke --function-name hello --cli-binary-format raw-in-base64-out \
   --payload '{"name":"cloudemu"}' out.json
 ```
 
-The next invoke runs the new version. Environment variables work the same way as on AWS:
+The next invoke runs the new version. Your function can read environment variables. Set them, then upload the code again:
 
 ```bash
 aws lambda update-function-configuration --function-name hello \
   --environment 'Variables={GREETING=hey}'
+aws lambda update-function-code --function-name hello --zip-file fileb://function.zip
 ```
+
+On AWS the second command isn't needed. In cloudemu 2.16 the function only sees new values after its code is uploaded. You can also pass `--environment` to `create-function`.
 
 ## Node.js
 
@@ -116,6 +121,15 @@ If your handler throws, the invoke still returns HTTP 200 and sets `FunctionErro
 ```python title="bad.py"
 def handler(event, context):
     raise ValueError("boom")
+```
+
+```bash
+zip bad.zip bad.py
+aws lambda create-function --function-name bad --runtime python3.12 \
+  --handler bad.handler --role arn:aws:iam::000000000000:role/lambda-role \
+  --zip-file fileb://bad.zip
+
+aws lambda invoke --function-name bad out.json
 ```
 
 ```json

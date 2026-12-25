@@ -55,7 +55,9 @@ Add one line under `endpoints` for each other service you use. A service without
 
 ## Add some resources
 
-```hcl title="main.tf"
+Add these below the provider block in the same file:
+
+```hcl title="main.tf (continued)"
 resource "aws_s3_bucket" "uploads" {
   bucket = "my-app-uploads"
 }
@@ -181,7 +183,7 @@ chmod +x cloudemu-tf
 ./cloudemu-tf destroy -auto-approve
 ```
 
-Keep the version at `~> 5.0`. Version 6 reads bucket tags through another AWS API, and on some systems that call goes to real AWS.
+Keep the version at `~> 5.0`. Version 6 reads bucket tags through the S3 Control API at `000000000000.localhost`. If your computer can't find that name, and macOS often can't, the wrapper leaves that call pointing at real AWS.
 
 The wrapper writes `cloudemu_providers_override.tf` next to your `.tf` files. Add that file to `.gitignore` so it never reaches a real deployment. Set `CLOUDEMU_ENDPOINT` if cloudemu isn't on `http://localhost:4566`.
 

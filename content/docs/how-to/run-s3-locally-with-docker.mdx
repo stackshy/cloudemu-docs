@@ -42,6 +42,7 @@ aws s3 cp s3://my-bucket/docs/note.txt -
 `sync` and versioning work too:
 
 ```bash
+mkdir site && echo hello > site/index.html
 aws s3 sync ./site s3://my-bucket/site
 aws s3api put-bucket-versioning --bucket my-bucket \
   --versioning-configuration Status=Enabled
@@ -86,7 +87,7 @@ Use path-style addressing (`UsePathStyle`, or `s3={"addressing_style": "path"}` 
 
 ## Keep data across restarts
 
-By default everything is kept in memory and is gone when the container stops. To keep your buckets and objects, turn on persistence and mount a folder:
+By default everything is kept in memory and is gone when the container stops. To keep your buckets and objects, turn on persistence and mount a folder. Stop the first container (Ctrl-C) and start it like this:
 
 ```bash
 docker run --rm --user root -p 4566:4566 -v "$PWD/state:/state" \
