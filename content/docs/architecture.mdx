@@ -80,7 +80,7 @@ Each handler is a self-contained package (`server/aws/s3`, `server/azure/cosmos`
 
 AWS, Azure, GCP and OCI are all supported. OCI (`providers/oci/`) has the same three-layer shape: a `memstore`-backed mock per service that implements the shared driver, plus a `server/oci/<service>/` handler. Underneath sit OCID generation, compartment scoping, the `ocirest` wire helpers, and an async work-request envelope.
 
-It serves Identity, VCN, Compute and Block Volume, Object Storage, NoSQL, Vault, Logging, Monitoring and Notifications, all on one listener (`--oci-port`, default `4571`), and it starts with the other providers by default. It differs from the other three in two ways:
+It serves Identity, VCN, Compute and Block Volume, Object Storage, NoSQL, Vault, Logging, Monitoring and Notifications, all on one listener (`--oci-port`, default `4571`), and it is off by default: add it with `--providers aws,azure,gcp,oci`. It differs from the other three in two ways:
 
 - **It covers fewer services.** `providers/oci.Provider` declares each service as a bare driver interface, so a service OCI doesn't emulate yet is `nil` rather than a compile error. The generated [capability coverage](https://github.com/stackshy/cloudemu/blob/development/docs/coverage/README.md) is the source of truth for what exists.
 - **Resource discovery has no OCI branch.** The ARN/ID formatters in `services/resourcediscovery` fall through to a default for OCI, so discovery doesn't return native OCIDs yet.
