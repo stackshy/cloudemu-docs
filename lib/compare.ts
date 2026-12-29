@@ -49,8 +49,8 @@ export const RUN_OCI =
 
 // Shown on every comparison page, so the limits are stated next to the claims.
 export const CLOUDEMU_LIMITS = [
-  'Auth is off by default, so any credentials work. With --enforce-auth, AWS requests are signature-checked and authorized against IAM policies, and Azure checks bearer tokens. GCP and OCI do not check auth yet.',
-  'Services run in memory by default. Real engines are opt-in with the cloudemu:engines image: Lambda runs real Python and Node code, ElastiCache speaks the Redis protocol, and RDS can use Postgres or MySQL. Postgres in that image currently fails to start (issue #1819).',
+  'Auth is off by default, so any credentials work. With --enforce-auth, AWS requests are signature-checked and authorized against IAM policies, and Azure, GCP and OCI check that the caller is signed in, but not their roles.',
+  'Services run in memory by default. Real engines are opt-in with the cloudemu:engines image: Lambda runs real Python and Node code, ElastiCache speaks the Redis protocol, and RDS can use Postgres or MySQL.',
   'Fault injection, the fake clock and the call recorder work in Go library mode only. Over the server you can add fixed latency (--latency), not failures.',
   'There is no web UI, and the Testcontainers module is Go only.',
   'The project is young (about 300 GitHub stars at the end of December 2026), so expect gaps. Check the services you need on the emulator list.',
@@ -83,7 +83,7 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Price', cloudemu: 'Free', them: 'Hobby plan free for non-commercial use. Base $39 and Ultimate $89 per license per month, billed annually.' },
       { label: 'Account or token', cloudemu: 'None', them: 'Account and auth token required for current releases, CI included' },
       { label: 'License', cloudemu: 'MIT', them: 'Commercial product. The open-source GitHub repo was archived in March 2026.' },
-      { label: 'Docker image', cloudemu: 'About 32 MB compressed (amd64)', them: 'About 339 MB compressed (amd64)' },
+      { label: 'Docker image', cloudemu: 'About 51 MB compressed (amd64)', them: 'About 339 MB compressed (amd64)' },
       { label: 'AWS port', cloudemu: '4566', them: '4566' },
       { label: 'Persistence', cloudemu: 'Free: save state to one JSON file and restore it (--persist, cloudemu snapshot)', them: 'Local state persistence on paid plans' },
       { label: 'IAM enforcement', cloudemu: 'Free, opt-in (--enforce-auth): SigV4 signatures and IAM policies, including explicit deny', them: 'Paid plans: basic on Base, advanced policy testing on Ultimate' },
@@ -100,7 +100,7 @@ export const COMPARISONS: Comparison[] = [
     pickCloudemu: [
       'You want a free emulator with no account, auth token or plan limits, in CI too.',
       'Your app uses Azure, GCP, OCI or Kubernetes as well as AWS.',
-      'You want a small image (about 32 MB) that starts in under a second.',
+      'You want a small image (about 51 MB) that starts in under a second.',
       'You want persistence without a paid plan.',
     ],
     switching: {
@@ -145,8 +145,8 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Services', cloudemu: `${N.aws} AWS, ${N.azure} Azure, ${N.gcp} GCP, ${N.oci} OCI`, them: '138 AWS, 37 Azure, 30 GCP, 27 OCI (as listed on floci.io)' },
       { label: 'Price and license', cloudemu: 'Free, MIT, no account', them: 'Free, MIT, no account' },
       { label: 'Built with', cloudemu: 'Go', them: 'Java (Quarkus, compiled to a GraalVM native image)' },
-      { label: 'Docker image', cloudemu: 'About 32 MB compressed (amd64)', them: 'About 96 MB compressed (AWS image, amd64)' },
-      { label: 'Startup and memory', cloudemu: 'Under 1 s from docker run to first response, about 15 MiB idle (our measurement)', them: '24 ms start, 13 MiB idle (Floci\'s published figures)' },
+      { label: 'Docker image', cloudemu: 'About 51 MB compressed (amd64)', them: 'About 96 MB compressed (AWS image, amd64)' },
+      { label: 'Startup and memory', cloudemu: 'Under 1 s from docker run to first response, about 22 MiB idle (our measurement)', them: '24 ms start, 13 MiB idle (Floci\'s published figures)' },
       { label: 'Real engines', cloudemu: 'In memory by default. Opt-in with the cloudemu:engines image: real Lambda code (Python, Node), Redis protocol, Postgres or MySQL, Docker containers.', them: 'Docker-backed engines for Lambda, RDS, ElastiCache, ECS, EKS, OpenSearch and more' },
       { label: 'LocalStack compatibility', cloudemu: 'Same AWS port (4566) only', them: 'Reads LocalStack env vars, runs its init scripts and serves its health endpoint' },
       { label: 'Persistence', cloudemu: 'Save state to a JSON file and restore it', them: 'Four modes: memory, persistent, hybrid and write-ahead log' },
@@ -270,7 +270,7 @@ def test_save_report():
       { label: 'Setup in a Python test', cloudemu: 'Start the server, then set AWS_ENDPOINT_URL', them: 'Add a decorator. Nothing to start.' },
       { label: 'Running Lambda code', cloudemu: 'Python and Node.js, with the cloudemu:engines image', them: 'In a Docker container, which can be turned off' },
       { label: 'License', cloudemu: 'MIT', them: 'Apache-2.0' },
-      { label: 'Docker image', cloudemu: 'About 32 MB compressed', them: 'About 101 MB (Docker Hub)' },
+      { label: 'Docker image', cloudemu: 'About 51 MB compressed', them: 'About 101 MB (Docker Hub)' },
       { label: 'IAM checks', cloudemu: 'Opt-in (--enforce-auth): SigV4 signatures and IAM policies, including explicit deny', them: 'Basic, opt-in' },
       { label: 'Persistence', cloudemu: 'Save state to a JSON file and restore it', them: 'In memory, reset through its API' },
       { label: 'Web page to look at the data', cloudemu: 'None', them: 'Yes, in server mode (/moto-api/)' },
