@@ -1,0 +1,235 @@
+---
+title: Test BigQuery tables locally
+description: "Create BigQuery datasets, tables and schema changes on your laptop, from Python or Terraform, without a Google Cloud project. What works, and what needs another tool."
+---
+
+Code that creates BigQuery tables is awkward to test. It needs a Google Cloud project, a login, and a clean-up after every run. This guide runs that code against a local server instead, with the normal BigQuery client.
+
+It covers datasets, tables, views and their schemas. **It does not run SQL or store rows.** To test queries, use [goccy/bigquery-emulator](https://github.com/goccy/bigquery-emulator).
+
+You need Docker and Python 3. There is a [Terraform](#terraform) version further down.
+
+<div className="u-steps">
+
+## Start it
+
+```bash
+docker run --rm -p 4569:4569 cloudemu/cloudemu
+```
+
+BigQuery is now on `http://localhost:4569`.
+
+## Create the client
+
+In a second terminal:
+
+```bash
+pip install google-cloud-bigquery
+```
+
+The client uses the local address when `BIGQUERY_ENDPOINT` is set, and the real BigQuery when it isn't:
+
+```python title="bq_client.py"
+import os
+
+from google.api_core.client_options import ClientOptions
+from google.auth.credentials import AnonymousCredentials
+from google.cloud import bigquery
+
+
+def bigquery_client():
+    endpoint = os.environ.get("BIGQUERY_ENDPOINT")
+
+    if endpoint:
+        return bigquery.Client(
+            project="local-project",
+            credentials=AnonymousCredentials(),
+            client_options=ClientOptions(api_endpoint=endpoint),
+        )
+
+    return bigquery.Client()
+```
+
+`local-project` can be any name. You don't have to create the project.
+
+## Create a table, or bring an old one up to date
+
+This is the kind of code worth testing. It creates the table if it's missing, and adds any column the old table doesn't have yet:
+
+```python title="tables.py"
+from google.cloud import bigquery
+
+ORDERS = [
+    bigquery.SchemaField("id", "STRING", mode="REQUIRED"),
+    bigquery.SchemaField("total", "NUMERIC"),
+    bigquery.SchemaField("created_at", "TIMESTAMP"),
+    bigquery.SchemaField("coupon", "STRING"),
+]
+
+
+def set_up(client, dataset):
+    client.create_dataset(dataset, exists_ok=True)
+
+    table = bigquery.Table(f"{client.project}.{dataset}.orders", schema=ORDERS)
+    table.time_partitioning = bigquery.TimePartitioning(field="created_at")
+    table.clustering_fields = ["id"]
+    table = client.create_table(table, exists_ok=True)
+
+    existing = {field.name for field in table.schema}
+    missing = [field for field in ORDERS if field.name not in existing]
+
+    if missing:
+        table.schema = [*table.schema, *missing]
+        table = client.update_table(table, ["schema"])
+
+    return table
+
+
+if __name__ == "__main__":
+    from bq_client import bigquery_client
+
+    table = set_up(bigquery_client(), "shop")
+    print(table.table_id, [field.name for field in table.schema])
+```
+
+```bash
+export BIGQUERY_ENDPOINT=http://localhost:4569
+python tables.py
+```
+
+```text
+orders ['id', 'total', 'created_at', 'coupon']
+```
+
+</div>
+
+## Test it
+
+Each test gets its own dataset and deletes it at the end:
+
+```python title="test_tables.py"
+import uuid
+
+import pytest
+from google.cloud import bigquery
+
+from bq_client import bigquery_client
+from tables import ORDERS, set_up
+
+
+@pytest.fixture
+def client():
+    return bigquery_client()
+
+
+@pytest.fixture
+def dataset(client):
+    name = f"test_{uuid.uuid4().hex[:8]}"
+    yield name
+    client.delete_dataset(name, delete_contents=True, not_found_ok=True)
+
+
+def test_creates_a_partitioned_table(client, dataset):
+    table = set_up(client, dataset)
+
+    assert table.time_partitioning.field == "created_at"
+    assert table.clustering_fields == ["id"]
+
+
+def test_adds_the_new_column_to_an_old_table(client, dataset):
+    client.create_dataset(dataset)
+    client.create_table(
+        bigquery.Table(f"{client.project}.{dataset}.orders", schema=ORDERS[:3])
+    )
+
+    table = set_up(client, dataset)
+
+    assert [field.name for field in table.schema] == ["id", "total", "created_at", "coupon"]
+
+
+def test_running_it_twice_changes_nothing(client, dataset):
+    first = set_up(client, dataset)
+    second = set_up(client, dataset)
+
+    assert first.etag == second.etag
+```
+
+```bash
+pip install pytest
+pytest test_tables.py
+```
+
+The second test is the useful one. It starts with a table from before the `coupon` column existed, which is what your code will find in production.
+
+## Terraform
+
+Point the Google provider at the same address. The token can be any text:
+
+```hcl title="main.tf"
+terraform {
+  required_providers {
+    google = { source = "hashicorp/google" }
+  }
+}
+
+provider "google" {
+  project                  = "local-project"
+  access_token             = "local"
+  big_query_custom_endpoint = "http://127.0.0.1:4569/bigquery/v2/"
+}
+
+resource "google_bigquery_dataset" "shop" {
+  dataset_id = "shop"
+  location   = "EU"
+}
+
+resource "google_bigquery_table" "orders" {
+  dataset_id          = google_bigquery_dataset.shop.dataset_id
+  table_id            = "orders"
+  deletion_protection = false
+  clustering          = ["id"]
+
+  time_partitioning {
+    type  = "DAY"
+    field = "created_at"
+  }
+
+  schema = file("orders.json")
+}
+```
+
+```json title="orders.json"
+[
+  { "name": "id", "type": "STRING", "mode": "REQUIRED" },
+  { "name": "total", "type": "NUMERIC", "mode": "NULLABLE" },
+  { "name": "created_at", "type": "TIMESTAMP", "mode": "NULLABLE" }
+]
+```
+
+```bash
+terraform init
+terraform apply
+```
+
+Add a column to `orders.json` and apply again. Terraform changes the table in place, and the next `terraform plan` shows no changes. This example was run with version 8.12.0 of the provider.
+
+## What it doesn't do
+
+- **No SQL.** `client.query()` returns a 405 error.
+- **No rows.** `insert_rows_json()`, load jobs and `list_rows()` fail too.
+- **It accepts schema changes that BigQuery refuses.** Adding a `REQUIRED` column to an existing table, or giving a column a new type, works here and fails in BigQuery. Check changes like that against [BigQuery's own rules](https://docs.cloud.google.com/bigquery/docs/managing-table-schemas).
+- **It doesn't check permissions.** Any login is accepted.
+
+## Clean up
+
+Everything is in memory, so stopping the container deletes it. To empty it while it runs:
+
+```bash
+curl -X POST http://localhost:4569/_cloudemu/reset
+```
+
+## Next steps
+
+- [BigQuery emulator page](/emulators/gcp/bigquery): every BigQuery operation cloudemu supports
+- [The gcloud emulators and cloudemu compared](/compare/gcloud-emulators)
+- [Terraform without an AWS account](/docs/how-to/terraform-without-aws-account): the same idea for AWS
