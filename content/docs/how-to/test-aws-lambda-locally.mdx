@@ -54,7 +54,7 @@ aws lambda create-function \
 
 The function is `Active` right away, so you can invoke it immediately.
 
-In 2.16 the image runs every Python function on Python 3.11 and every Node.js function on Node 18, whichever `--runtime` you choose. It has no extra packages, so if your function uses `boto3` or anything else, put it in the zip.
+The image runs every Python function on Python 3.11 and every Node.js function on Node 18, whichever `--runtime` you choose. It has no extra packages, so if your function uses `boto3` or anything else, put it in the zip.
 
 ## Invoke it
 
@@ -88,7 +88,7 @@ aws lambda update-function-configuration --function-name hello \
 aws lambda update-function-code --function-name hello --zip-file fileb://function.zip
 ```
 
-On AWS the second command isn't needed. In cloudemu 2.16 the function only sees new values after its code is uploaded. You can also pass `--environment` to `create-function`.
+On AWS the second command isn't needed. In cloudemu 2.17.0 and older, the function only sees new values after its code is uploaded. You can also pass `--environment` to `create-function`.
 
 ## Node.js
 
@@ -112,7 +112,7 @@ aws lambda invoke --function-name add --cli-binary-format raw-in-base64-out \
 # {"statusCode":200,"body":"sum=5"}
 ```
 
-ES module handlers (`index.mjs`) don't work in cloudemu 2.16, so use `index.js` for now.
+ES module handlers (`index.mjs`) work from cloudemu 2.17.0.
 
 ## Test the error path
 

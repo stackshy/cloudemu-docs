@@ -70,7 +70,7 @@ Every engine defaults to `off`, so with no flags the image behaves like the plai
 The image bundles `python3` and `nodejs` for the functions engine. Docker-backed engines need the host's Docker socket mounted (`-v /var/run/docker.sock:/var/run/docker.sock`).
 
 <Callout type="warn">
-Known issue: inside the `:engines` Docker image, `--db=postgres` currently fails to create instances because Postgres refuses to initialize as root ([#1819](https://github.com/stackshy/cloudemu/issues/1819)). The `cloudemu-server` binary, run as a normal user, is not affected.
+In the `:engines` image, `--db=postgres` needs version 2.17.0 or newer. In older versions Postgres fails to start.
 </Callout>
 
 ## When to use it
