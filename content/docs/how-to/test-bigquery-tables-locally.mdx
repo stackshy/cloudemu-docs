@@ -42,7 +42,7 @@ def bigquery_client():
 
     if endpoint:
         return bigquery.Client(
-            project="local-project",
+            project="cloudemu-local",
             credentials=AnonymousCredentials(),
             client_options=ClientOptions(api_endpoint=endpoint),
         )
@@ -50,7 +50,7 @@ def bigquery_client():
     return bigquery.Client()
 ```
 
-`local-project` can be any name. You don't have to create the project.
+`cloudemu-local` is the project that cloudemu starts with. From version 2.17.0 it refuses any other name, like Google Cloud does. To use your own, add `serve --host 0.0.0.0 --project-id my-project` to the end of the `docker run` command.
 
 ## Create a table, or bring an old one up to date
 
@@ -173,7 +173,7 @@ terraform {
 }
 
 provider "google" {
-  project                  = "local-project"
+  project                  = "cloudemu-local"
   access_token             = "local"
   big_query_custom_endpoint = "http://127.0.0.1:4569/bigquery/v2/"
 }

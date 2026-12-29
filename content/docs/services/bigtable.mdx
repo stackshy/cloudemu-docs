@@ -31,11 +31,11 @@ import (
 svc, _ := bigtableadmin.NewService(ctx,
     option.WithEndpoint("http://localhost:4569"), option.WithoutAuthentication())
 
-svc.Projects.Instances.Create("projects/my-project", &bigtableadmin.CreateInstanceRequest{
+svc.Projects.Instances.Create("projects/cloudemu-local", &bigtableadmin.CreateInstanceRequest{
     InstanceId: "app",
     Instance:   &bigtableadmin.Instance{DisplayName: "App", Type: "PRODUCTION"},
     Clusters: map[string]bigtableadmin.Cluster{
-        "c1": {Location: "projects/my-project/locations/us-central1-a",
+        "c1": {Location: "projects/cloudemu-local/locations/us-central1-a",
             ServeNodes: 3, DefaultStorageType: "SSD"},
     },
 }).Do()
@@ -67,16 +67,16 @@ For in-process setup or assertions you can skip the HTTP hop and call the driver
 import btdriver "github.com/stackshy/cloudemu/v2/services/bigtable/driver"
 
 inst, _, _ := gcp.Bigtable.CreateInstance(ctx, btdriver.CreateInstanceConfig{
-    Name: "projects/my-project/instances/app", DisplayName: "App", Type: "PRODUCTION",
+    Name: "projects/cloudemu-local/instances/app", DisplayName: "App", Type: "PRODUCTION",
     Clusters: []btdriver.CreateClusterConfig{{
-        Name:     "projects/my-project/instances/app/clusters/c1",
-        Location: "projects/my-project/locations/us-central1-a",
+        Name:     "projects/cloudemu-local/instances/app/clusters/c1",
+        Location: "projects/cloudemu-local/locations/us-central1-a",
         ServeNodes: 3, DefaultStorageType: "SSD",
     }},
 })
 
 gcp.Bigtable.CreateTable(ctx, btdriver.CreateTableConfig{
-    Parent:  "projects/my-project/instances/app",
+    Parent:  "projects/cloudemu-local/instances/app",
     TableID: "events",
 })
 ```
