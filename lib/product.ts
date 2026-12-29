@@ -78,8 +78,7 @@ client := s3.NewFromConfig(cfg, func(o *s3.Options) {
 #   AWS     http://127.0.0.1:4566
 #   Azure   https://127.0.0.1:4568
 #   GCP     http://127.0.0.1:4569
-#   K8s     https://127.0.0.1:4570
-#   OCI     http://127.0.0.1:4571`,
+#   K8s     https://127.0.0.1:4570`,
   },
   {
     id: 'docker',
@@ -90,7 +89,7 @@ client := s3.NewFromConfig(cfg, func(o *s3.Options) {
     languages: 'Any language',
     lang: 'bash',
     command: `docker run --rm \\
-  -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4570:4570 -p 4571:4571 \\
+  -p 4566:4566 -p 4568:4568 -p 4569:4569 -p 4570:4570 \\
   cloudemu/cloudemu:latest`,
   },
 ];
