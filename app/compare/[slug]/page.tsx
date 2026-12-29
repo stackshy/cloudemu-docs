@@ -23,10 +23,6 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 const H2 = 'font-serif mb-3 text-2xl font-semibold tracking-[-0.015em] text-ink';
 const LINK = 'inline-flex items-center gap-1.5 text-ink-2 hover:text-ink';
 
-function Checked() {
-  return <time dateTime={CHECKED_ON_ISO}>{CHECKED_ON}</time>;
-}
-
 function PickList({ title, items }: { title: string; items: string[] }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-5">
@@ -45,6 +41,8 @@ export default async function ComparisonPage(props: Params) {
   const c = findComparison(slug);
   if (!c) notFound();
   const url = `${SITE_URL}/compare/${c.slug}`;
+  const checked = c.checked ?? { label: CHECKED_ON, iso: CHECKED_ON_ISO };
+  const Checked = () => <time dateTime={checked.iso}>{checked.label}</time>;
   const others = COMPARISONS.filter((o) => o.slug !== c.slug);
 
   return (
@@ -57,7 +55,7 @@ export default async function ComparisonPage(props: Params) {
             name: c.title,
             description: c.description,
             url,
-            dateModified: CHECKED_ON_ISO,
+            dateModified: checked.iso,
           },
           {
             '@context': 'https://schema.org',
@@ -100,7 +98,7 @@ export default async function ComparisonPage(props: Params) {
       <section className="mb-12">
         <h2 className={H2}>Side by side</h2>
         <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-lg border border-line text-left">
-          <caption className="sr-only">{`${c.h1}, checked on ${CHECKED_ON}`}</caption>
+          <caption className="sr-only">{`${c.h1}, checked on ${checked.label}`}</caption>
           <thead className="hidden bg-surface sm:table-header-group">
             <tr className="font-mono text-[11px] uppercase tracking-wider text-ink-3">
               <td className="w-[160px] px-4 py-2.5" />
@@ -131,6 +129,17 @@ export default async function ComparisonPage(props: Params) {
         </p>
       </section>
 
+      {c.example && (
+        <section className="mb-12">
+          <h2 className={H2}>{c.example.title}</h2>
+          <p className="text-[15px] leading-relaxed text-ink-2">{c.example.text}</p>
+          {c.example.snippets.map((x) => (
+            <CodeBlock key={x.label} label={x.label} code={x.code} />
+          ))}
+          {c.example.after && <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{c.example.after}</p>}
+        </section>
+      )}
+
       <section className="mb-12">
         <h2 className={H2}>Which one to pick</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -155,7 +164,7 @@ export default async function ComparisonPage(props: Params) {
             {c.switching.steps.map((s) => (
               <li key={s.text} className="text-[15px] leading-relaxed text-ink-2">
                 {s.text}
-                {s.code && <CodeBlock label={s.code.startsWith('boto3') ? 'PYTHON' : 'BASH'} code={s.code} />}
+                {s.code && <CodeBlock label={s.lang ?? 'BASH'} code={s.code} />}
               </li>
             ))}
           </ol>
