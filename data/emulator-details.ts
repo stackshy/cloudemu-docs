@@ -242,13 +242,13 @@ from google.auth.credentials import AnonymousCredentials
 from google.cloud import bigquery
 
 client = bigquery.Client(
-    project="local-project",
+    project="cloudemu-local",
     credentials=AnonymousCredentials(),
     client_options=ClientOptions(api_endpoint="http://127.0.0.1:4569"),
 )`,
         },
       ],
-      note: 'Other languages work the same way: set the API endpoint to http://127.0.0.1:4569 and turn off authentication. The project name can be anything.',
+      note: 'Other languages work the same way: set the API endpoint to http://127.0.0.1:4569 and turn off authentication. cloudemu-local is the project cloudemu starts with; --project-id sets another name.',
     },
     example: {
       text: 'This creates a dataset and a table, then reads the schema back.',
@@ -256,7 +256,7 @@ client = bigquery.Client(
         {
           label: 'PYTHON',
           code: `client.create_dataset("shop")
-client.create_table(bigquery.Table("local-project.shop.orders", schema=[
+client.create_table(bigquery.Table("cloudemu-local.shop.orders", schema=[
     bigquery.SchemaField("id", "STRING", mode="REQUIRED"),
     bigquery.SchemaField("total", "NUMERIC"),
 ]))
@@ -305,7 +305,7 @@ for table in client.list_tables("shop"):
 import { PassThroughClient } from "google-auth-library";
 
 const db = new Firestore({
-  projectId: "local-project",
+  projectId: "cloudemu-local",
   host: "127.0.0.1:4569",
   ssl: false,
   preferRest: true,
@@ -314,7 +314,7 @@ const db = new Firestore({
         },
         {
           label: 'GO',
-          code: `db, err := firestore.NewRESTClient(ctx, "local-project",
+          code: `db, err := firestore.NewRESTClient(ctx, "cloudemu-local",
     option.WithEndpoint("http://127.0.0.1:4569"),
     option.WithoutAuthentication(),
 )`,
