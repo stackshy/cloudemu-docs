@@ -286,6 +286,7 @@ for table in client.list_tables("shop"):
       },
     ],
     links: [
+      { label: 'Test BigQuery tables locally: a guide with Python and Terraform', href: '/docs/how-to/test-bigquery-tables-locally' },
       { label: 'goccy/bigquery-emulator, for running SQL', href: 'https://github.com/goccy/bigquery-emulator' },
       { label: 'The gcloud emulators and cloudemu compared', href: '/compare/gcloud-emulators' },
     ],

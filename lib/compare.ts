@@ -18,7 +18,8 @@ export const CHECKED_ON = '15 December 2026';
 export const CHECKED_ON_ISO = '2026-12-15';
 
 export type Row = { label: string; cloudemu: string; them: string };
-export type Step = { text: string; code?: string };
+export type Step = { text: string; code?: string; lang?: string };
+export type Example = { title: string; text: string; snippets: { label: string; code: string }[]; after?: string };
 export type Source = { label: string; url: string };
 
 export type Comparison = {
@@ -31,6 +32,9 @@ export type Comparison = {
   answer: string;
   rows: Row[];
   tableNote?: string;
+  /** Set when this page was re-checked after CHECKED_ON. */
+  checked?: { label: string; iso: string };
+  example?: Example;
   pickThem: string[];
   pickCloudemu: string[];
   switching?: { title: string; steps: Step[] };
@@ -49,7 +53,7 @@ export const CLOUDEMU_LIMITS = [
   'Services run in memory by default. Real engines are opt-in with the cloudemu:engines image: Lambda runs real Python and Node code, ElastiCache speaks the Redis protocol, and RDS can use Postgres or MySQL. Postgres in that image currently fails to start (issue #1819).',
   'Fault injection, the fake clock and the call recorder work in Go library mode only. Over the server you can add fixed latency (--latency), not failures.',
   'There is no web UI, and the Testcontainers module is Go only.',
-  'The project is young (about 230 GitHub stars on 15 December 2026), so expect gaps. Check the services you need on the emulator list.',
+  'The project is young (about 300 GitHub stars at the end of December 2026), so expect gaps. Check the services you need on the emulator list.',
 ];
 
 const CLOUDEMU_SOURCES: Source[] = [
@@ -188,23 +192,89 @@ export const COMPARISONS: Comparison[] = [
   {
     slug: 'moto',
     name: 'Moto',
-    title: 'cloudemu vs Moto: AWS mocking in Python vs a local emulator',
-    h1: 'cloudemu vs Moto',
+    title: 'Moto vs cloudemu: mock AWS in Python, or run it locally',
+    checked: { label: '29 December 2026', iso: '2026-12-29' },
+    h1: 'Moto vs cloudemu',
     description:
-      'Moto mocks AWS in Python tests and can run as a server. cloudemu is a local emulator for AWS, Azure, GCP and OCI. How they compare, and how to switch.',
+      'Moto replaces AWS inside your Python tests. cloudemu runs AWS as a local server that any language can call. The same pytest test with both, and when to use which.',
     intro:
       'Moto is the standard way to mock AWS in Python tests, with a @mock_aws decorator. It can also run as a standalone server for any language. cloudemu is a standalone emulator for AWS, Azure, GCP and OCI that any language talks to over the real cloud APIs.',
     answer:
       'Pick Moto for Python unit tests against AWS, or if you need an AWS service cloudemu lacks. Pick cloudemu for a long-running local cloud that also covers Azure, GCP and OCI.',
+    example: {
+      title: 'The same test with both',
+      text: 'This is the code under test. It knows nothing about Moto or cloudemu:',
+      snippets: [
+        {
+          label: 'UPLOADS.PY',
+          code: `import boto3
+
+
+def save_report(name, text):
+    s3 = boto3.client("s3")
+    s3.put_object(Bucket="reports", Key=name, Body=text.encode())`,
+        },
+        {
+          label: 'WITH MOTO',
+          code: `import boto3
+from moto import mock_aws
+
+from uploads import save_report
+
+
+@mock_aws
+def test_save_report():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="reports")
+
+    save_report("january.txt", "42 orders")
+
+    saved = s3.get_object(Bucket="reports", Key="january.txt")
+    assert saved["Body"].read() == b"42 orders"`,
+        },
+        {
+          label: 'WITH CLOUDEMU',
+          code: `import urllib.request
+
+import boto3
+import pytest
+
+from uploads import save_report
+
+CLOUDEMU = "http://localhost:4566"
+
+
+@pytest.fixture(autouse=True)
+def local_aws(monkeypatch):
+    monkeypatch.setenv("AWS_ENDPOINT_URL", CLOUDEMU)
+    urllib.request.urlopen(f"{CLOUDEMU}/_cloudemu/reset", data=b"")
+
+
+def test_save_report():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="reports")
+
+    save_report("january.txt", "42 orders")
+
+    saved = s3.get_object(Bucket="reports", Key="january.txt")
+    assert saved["Body"].read() == b"42 orders"`,
+        },
+      ],
+      after:
+        'Moto needs nothing running and starts empty for every test. cloudemu has to be started first, and the fixture empties it before each test, so tests that run in parallel need their own bucket names instead. In return, your whole app can use the same local AWS while you develop, not only the test. Both need fake credentials and a region in the environment.',
+    },
     rows: [
       { label: 'Clouds', cloudemu: 'AWS, Azure, GCP, OCI and Kubernetes', them: 'AWS' },
-      { label: 'Services', cloudemu: `${N.all} (${N.aws} AWS)`, them: 'About 165 AWS services on its docs list' },
+      { label: 'Services', cloudemu: `${N.all} (${N.aws} AWS)`, them: 'About 167 AWS services on its docs list' },
       { label: 'Modes', cloudemu: 'Server or Docker for any language, plus a Go library mode', them: 'Python decorator (@mock_aws), plus a server mode for any language' },
+      { label: 'Setup in a Python test', cloudemu: 'Start the server, then set AWS_ENDPOINT_URL', them: 'Add a decorator. Nothing to start.' },
+      { label: 'Running Lambda code', cloudemu: 'Python and Node.js, with the cloudemu:engines image', them: 'In a Docker container, which can be turned off' },
       { label: 'License', cloudemu: 'MIT', them: 'Apache-2.0' },
       { label: 'Docker image', cloudemu: 'About 32 MB compressed', them: 'About 101 MB (Docker Hub)' },
       { label: 'IAM checks', cloudemu: 'Opt-in (--enforce-auth): SigV4 signatures and IAM policies, including explicit deny', them: 'Basic, opt-in' },
       { label: 'Persistence', cloudemu: 'Save state to a JSON file and restore it', them: 'In memory, reset through its API' },
-      { label: 'GitHub stars (15 Dec 2026)', cloudemu: 'About 230', them: 'About 8.8k' },
+      { label: 'Web page to look at the data', cloudemu: 'None', them: 'Yes, in server mode (/moto-api/)' },
+      { label: 'GitHub stars (29 Dec 2026)', cloudemu: 'About 300', them: 'About 8.8k' },
     ],
     tableNote: COUNT_NOTE,
     pickThem: [
@@ -220,11 +290,12 @@ export const COMPARISONS: Comparison[] = [
       title: 'Switching from Moto',
       steps: [
         { text: 'Start cloudemu.', code: RUN },
-        { text: 'Remove the @mock_aws decorator and point your boto3 client at cloudemu instead. Your code keeps its normal boto3 clients.', code: 'boto3.client("s3", endpoint_url="http://localhost:4566")' },
+        { text: 'Remove the @mock_aws decorator and point boto3 at cloudemu with an environment variable. Your code keeps its normal boto3 clients.', code: 'export AWS_ENDPOINT_URL=http://localhost:4566\nexport AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1' },
         { text: 'If you used moto_server, change the endpoint from port 5000 to 4566.' },
       ],
     },
     faq: [
+      { q: 'Can I use Moto and cloudemu together?', a: 'Yes. A common split is Moto for small unit tests, and cloudemu for running the whole app or testing code that is not Python.' },
       { q: 'Can I use Moto from languages other than Python?', a: 'Yes, in server mode (moto_server or the motoserver/moto Docker image). It covers AWS only.' },
       { q: 'Can cloudemu be used from Python?', a: 'Yes. Run the server and point boto3 at http://localhost:4566.' },
     ],
@@ -232,6 +303,7 @@ export const COMPARISONS: Comparison[] = [
       { label: 'Moto GitHub repo', url: 'https://github.com/getmoto/moto' },
       { label: 'Moto server mode docs', url: 'https://docs.getmoto.org/en/latest/docs/server_mode.html' },
       { label: 'Moto service list', url: 'https://docs.getmoto.org/en/latest/docs/services/index.html' },
+      { label: 'Moto Lambda docs', url: 'https://docs.getmoto.org/en/latest/docs/services/lambda.html' },
       { label: 'Moto IAM docs', url: 'https://docs.getmoto.org/en/latest/docs/iam.html' },
       { label: 'motoserver/moto on Docker Hub', url: 'https://hub.docker.com/r/motoserver/moto' },
       ...CLOUDEMU_SOURCES,
@@ -241,35 +313,62 @@ export const COMPARISONS: Comparison[] = [
   {
     slug: 'azurite',
     name: 'Azurite and the Azure emulators',
-    title: 'Azure emulator: Azurite, Cosmos DB emulator and cloudemu compared',
-    h1: 'Azure emulators: Azurite, Cosmos DB and cloudemu',
+    title: 'Azure emulator: what Azurite covers, and how to run the rest',
+    checked: { label: '29 December 2026', iso: '2026-12-29' },
+    h1: 'Azure emulators: Azurite and the rest',
     description:
-      `Microsoft ships separate emulators for Azure Storage (Azurite), Cosmos DB, Service Bus and Event Hubs. How they compare with cloudemu, which runs ${N.azure} Azure services.`,
+      'Azurite emulates Azure Blob, Queue and Table storage, and nothing else. What to use locally for Key Vault, Cosmos DB, Service Bus, Event Hubs and resource groups.',
     intro:
       `Microsoft ships one local emulator per service: Azurite for Storage, plus emulators for Cosmos DB, Service Bus and Event Hubs. We found no official emulator for Azure Resource Manager, the API that creates resource groups, VMs, virtual networks and Key Vaults. cloudemu serves ${N.azure} Azure services, including those, from one process.`,
     answer:
-      'Use Microsoft\'s emulators when you need the closest behaviour for one of those services. Use cloudemu when your app touches many Azure services, or needs resources that have no official emulator.',
+      'Use Microsoft\'s emulators when you need the closest behaviour for one of those services. Use cloudemu when your app touches many Azure services, or needs resources that have no official emulator. You can also run both, because their ports do not clash.',
     rows: [
-      { label: 'Storage', cloudemu: 'Blob, Queue and Table storage, plus storage accounts', them: 'Azurite: Blob, Queue and Table (Table in preview). MIT.' },
+      { label: 'Storage', cloudemu: 'Blob, Queue and Table storage, plus storage accounts', them: 'Azurite: Blob, Queue and Table (Table in preview). No Azure Files or Data Lake Storage Gen2. MIT.' },
       { label: 'Cosmos DB', cloudemu: 'Included, in memory (API-compatible, not Microsoft\'s engine)', them: 'Cosmos DB emulator: free. The new Linux image supports the NoSQL API only.' },
-      { label: 'Service Bus', cloudemu: 'Included, in memory (API-compatible)', them: 'Free container emulator: 1 namespace, 50 entities, no persistence' },
-      { label: 'Event Hubs', cloudemu: 'Included, in memory (API-compatible)', them: 'Free container emulator: 1 namespace, 10 event hubs, no persistence' },
+      { label: 'Service Bus', cloudemu: 'Namespaces, queues and topics through Resource Manager, and messages over REST. No AMQP, so the Service Bus SDKs cannot send or receive.', them: 'Free container emulator: 1 namespace, 50 entities, no persistence' },
+      { label: 'Event Hubs', cloudemu: 'Namespaces and event hubs through Resource Manager. No AMQP or Kafka, so the Event Hubs SDKs cannot send or receive.', them: 'Free container emulator: 1 namespace, 10 event hubs, no persistence. Kafka clients work too.' },
       { label: 'Resource groups, VMs, VNets, Key Vault', cloudemu: 'Included, through the Azure Resource Manager API', them: 'No official emulator found' },
       { label: 'How it runs', cloudemu: 'One process, HTTPS on port 4568 with a self-signed certificate', them: 'A separate emulator and port per service' },
       { label: 'Who builds it', cloudemu: 'The cloudemu project', them: 'Microsoft' },
     ],
     pickThem: [
       'You only need Storage, Cosmos DB, Service Bus or Event Hubs and want Microsoft\'s own emulator.',
+      'Your app sends or receives messages with the Service Bus or Event Hubs SDK.',
       'You need the Cosmos DB APIs beyond NoSQL that the Windows emulator offers.',
     ],
     pickCloudemu: [
-      'Your app uses several Azure services and you want one process instead of four emulators.',
+      'You create Azure resources from code or Terraform and want to test that locally.',
       'You need resource groups, VMs, VNets or Key Vault locally.',
       'You also use AWS or GCP.',
     ],
+    switching: {
+      title: 'Using cloudemu in place of Azurite',
+      steps: [
+        { text: 'Start cloudemu. It uses port 4568, and Azurite uses 10000 to 10002, so both can run at once.', code: 'docker run --rm -p 4568:4568 cloudemu/cloudemu' },
+        { text: 'cloudemu serves Azure over HTTPS with its own certificate. Save it where your code can find it, and again after each restart.', code: 'openssl s_client -connect localhost:4568 </dev/null 2>/dev/null \\\n  | openssl x509 > cloudemu.pem' },
+        {
+          text: 'Change the connection string. The three services share one address, without the account name that Azurite has at the end. The key can be any base64 text.',
+          lang: 'PYTHON',
+          code: `from azure.storage.blob import BlobServiceClient
+
+url = "https://localhost:4568"
+connection = (
+    "DefaultEndpointsProtocol=https;AccountName=local;AccountKey=bG9jYWw=;"
+    f"BlobEndpoint={url};QueueEndpoint={url};TableEndpoint={url};"
+)
+
+blobs = BlobServiceClient.from_connection_string(
+    connection, connection_verify="cloudemu.pem"
+)
+blobs.create_container("invoices").upload_blob("january.txt", b"42 orders")`,
+        },
+      ],
+    },
     faq: [
+      { q: 'Does Azurite support Key Vault, Service Bus or Cosmos DB?', a: 'No. Azurite is only for Blob, Queue and Table storage. Microsoft has separate emulators for Cosmos DB, Service Bus and Event Hubs, and none that we found for Key Vault.' },
+      { q: 'Does Azurite support Azure Files or Data Lake Storage Gen2?', a: 'No. Microsoft\'s docs say it supports neither.' },
       { q: 'Is Azurite the official Azure Storage emulator?', a: 'Yes. Microsoft\'s docs say it supersedes the old Azure Storage Emulator. It supports Blob, Queue and Table storage.' },
-      { q: 'Is there an emulator for Azure Key Vault?', a: 'We found no official Microsoft one. cloudemu emulates Key Vault secrets on port 4568.' },
+      { q: 'Is there an emulator for Azure Key Vault?', a: 'We found no official Microsoft one. cloudemu emulates Key Vault on port 4568, and our guide "Run Azure Key Vault locally" shows how to connect from Python, Node.js and Go.' },
     ],
     sources: [
       { label: 'Microsoft Learn: Azurite', url: 'https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite' },
